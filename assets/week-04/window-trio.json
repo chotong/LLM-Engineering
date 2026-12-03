@@ -1,0 +1,94 @@
+{
+  "asset_id": "course-asset:w04-window-trio/v1",
+  "window": 64,
+  "n_layers": 8,
+  "sequence_length": 1024,
+  "eval_windows": 256,
+  "buckets": [
+    [
+      0,
+      64
+    ],
+    [
+      64,
+      505
+    ],
+    [
+      505,
+      1024
+    ]
+  ],
+  "producer": "scripts/staff/build_window_trio.py",
+  "commit": "9bbd7d0381803ec43e8e0dfe415ae348375dc9c7",
+  "arms": [
+    {
+      "name": "dense",
+      "layer_types": [
+        "full_attention",
+        "full_attention",
+        "full_attention",
+        "full_attention",
+        "full_attention",
+        "full_attention",
+        "full_attention",
+        "full_attention"
+      ],
+      "config_fingerprint": "81fc81072a02a40a56a9092986c69a5536647de7642d7b9a4fa3e848b791c5ba",
+      "checkpoint_sha256": "7f9e6e58a94fcb929b26d25ec2c94d75fe5589d02b3cf9cd844950cca000132f",
+      "job_id": "7352026",
+      "train_seconds": 566.8,
+      "heldout_perplexity": 24.9774,
+      "bucket_loss": [
+        3.8494,
+        3.2715,
+        3.0946
+      ]
+    },
+    {
+      "name": "all-local",
+      "layer_types": [
+        "sliding_attention",
+        "sliding_attention",
+        "sliding_attention",
+        "sliding_attention",
+        "sliding_attention",
+        "sliding_attention",
+        "sliding_attention",
+        "sliding_attention"
+      ],
+      "config_fingerprint": "5e885200ccd378f3ad0f5eb8d0a5c2ca8e5abcc19ea3c6c907890639de67a307",
+      "checkpoint_sha256": "8842dd9f092f64db832fdc7cb79c264291082d7a8de91a9a924d18b610cfcd91",
+      "job_id": "7352336",
+      "train_seconds": 632.4,
+      "heldout_perplexity": 29.7277,
+      "bucket_loss": [
+        3.7284,
+        3.3991,
+        3.3447
+      ]
+    },
+    {
+      "name": "interleaved",
+      "layer_types": [
+        "sliding_attention",
+        "sliding_attention",
+        "sliding_attention",
+        "full_attention",
+        "sliding_attention",
+        "sliding_attention",
+        "sliding_attention",
+        "full_attention"
+      ],
+      "config_fingerprint": "7cd7ead7050fb58fb6a8ebfb0dc3ca09b1f353997784528f678718983bc0ebc8",
+      "checkpoint_sha256": "278a32b5e1e5d35341d470bb1032c466df5977723b644171ab1c9efa7061335b",
+      "job_id": "7352603",
+      "train_seconds": 622.6,
+      "heldout_perplexity": 23.2034,
+      "bucket_loss": [
+        3.7586,
+        3.1991,
+        3.022
+      ]
+    }
+  ]
+}

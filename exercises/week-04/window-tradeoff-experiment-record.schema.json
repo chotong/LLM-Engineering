@@ -1,0 +1,137 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "w04-window-tradeoff-record/v1",
+  "title": "Week 4 window-tradeoff record",
+  "description": "The other side of the sliding-window trade: what a skipping kernel saves, what eviction would keep, and what reach costs a trained model. Written by the provided window_tradeoff.py after compare.py.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "protocol", "environment", "kernels", "cached_positions", "trio", "plot"],
+  "$defs": {
+    "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "seconds": {"type": ["number", "null"], "exclusiveMinimum": 0},
+    "layer_types": {"type": "array", "minItems": 1, "items": {"enum": ["sliding_attention", "full_attention"]}},
+    "stack": {"type": "object", "additionalProperties": false, "required": ["layer_types", "positions"], "properties": {"layer_types": {"$ref": "#/$defs/layer_types"}, "positions": {"type": "integer", "minimum": 1}}}
+  },
+  "properties": {
+    "schema_version": {"const": 1},
+    "protocol": {
+      "description": "Everything the run cannot vary, pinned.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "version", "dtype", "batch_size", "n_heads", "head_dim", "points", "kernels", "warmup", "repeats", "timing", "cache"],
+      "properties": {
+        "id": {"const": "w04-window-tradeoff"},
+        "version": {"const": 1},
+        "dtype": {"const": "bf16"},
+        "batch_size": {"const": 8},
+        "n_heads": {"const": 4},
+        "head_dim": {"const": 128},
+        "points": {"const": [[1024, 256], [8192, 1024]]},
+        "kernels": {"const": ["sdpa-band", "flex-causal", "flex-window"]},
+        "warmup": {"const": 10},
+        "repeats": {"const": 50},
+        "timing": {"const": "device kernel time from torch.profiler; synchronized wall time beside it; compilation excluded from both"},
+        "cache": {"const": {"n_layers": 8, "sequence_length": 8192, "window": 1024}}
+      }
+    },
+    "environment": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["torch", "cuda", "python", "hostname", "device"],
+      "properties": {
+        "torch": {"type": "string"},
+        "cuda": {"type": ["string", "null"]},
+        "python": {"type": "string"},
+        "hostname": {"type": "string"},
+        "device": {"type": "string"}
+      }
+    },
+    "kernels": {
+      "description": "Three kernels at each of the two points, in protocol order.",
+      "type": "array",
+      "minItems": 6,
+      "maxItems": 6,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["sequence_length", "window", "kernel", "semantic_pair_fraction", "computed_block_fraction", "selected_backend", "failure", "device_time_s", "wall_time_s", "peak_allocated_bytes", "compile_s"],
+        "properties": {
+          "sequence_length": {"enum": [1024, 8192]},
+          "window": {"enum": [256, 1024]},
+          "kernel": {"enum": ["sdpa-band", "flex-causal", "flex-window"]},
+          "semantic_pair_fraction": {"description": "Pairs the band keeps over the S**2 square.", "type": "number", "exclusiveMinimum": 0, "maximum": 1},
+          "computed_block_fraction": {"description": "Tiles the kernel computes: 1 for a dense kernel, the block mask's kept tiles for flex.", "type": ["number", "null"], "exclusiveMinimum": 0, "maximum": 1},
+          "selected_backend": {"type": ["string", "null"]},
+          "failure": {"type": ["string", "null"]},
+          "device_time_s": {"description": "Summed CUDA kernel time per call: the kernel's cost.", "$ref": "#/$defs/seconds"},
+          "wall_time_s": {"description": "Synchronized wall time per call; above the device time when the host is the limit.", "$ref": "#/$defs/seconds"},
+          "peak_allocated_bytes": {"description": "Peak allocated bytes over the timed calls, including the resident queries, keys, values and band mask: compare kernels at one point, not across points.", "type": ["integer", "null"], "minimum": 0},
+          "compile_s": {"description": "The first flex call, which compiles; null for SDPA.", "$ref": "#/$defs/seconds"},
+          "reason": {"enum": ["cuda_unavailable", "backend_refused"]}
+        },
+        "allOf": [
+          {
+            "if": {"required": ["reason"]},
+            "then": {"properties": {"device_time_s": {"type": "null"}, "wall_time_s": {"type": "null"}, "peak_allocated_bytes": {"type": "null"}, "compile_s": {"type": "null"}, "computed_block_fraction": {"type": "null"}}}
+          },
+          {
+            "if": {"not": {"required": ["reason"]}},
+            "then": {"properties": {"selected_backend": {"type": "string"}, "failure": {"type": "null"}, "device_time_s": {"type": "number"}, "wall_time_s": {"type": "number"}, "peak_allocated_bytes": {"type": "integer"}, "computed_block_fraction": {"type": "number"}}}
+          }
+        ]
+      }
+    },
+    "cached_positions": {
+      "description": "Arithmetic, not a measurement: positions a stack keeps per sequence if every local layer evicts to its window. Realized only by an eviction policy (Week 11).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["dense", "all-local", "interleaved"],
+      "properties": {
+        "dense": {"$ref": "#/$defs/stack"},
+        "all-local": {"$ref": "#/$defs/stack"},
+        "interleaved": {"$ref": "#/$defs/stack"}
+      }
+    },
+    "trio": {
+      "description": "The trained trio from course-asset:w04-window-trio/v1. Always an object: without the asset every value is null and reason says why.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["asset_id", "asset_sha256", "window", "buckets", "arms"],
+      "properties": {
+        "asset_id": {"type": ["string", "null"]},
+        "asset_sha256": {"oneOf": [{"$ref": "#/$defs/sha256"}, {"type": "null"}]},
+        "window": {"type": ["integer", "null"], "minimum": 1},
+        "buckets": {"type": ["array", "null"], "items": {"type": "array", "minItems": 2, "maxItems": 2, "items": {"type": "integer", "minimum": 0}}},
+        "arms": {
+          "type": ["array", "null"],
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["name", "layer_types", "heldout_perplexity", "bucket_loss"],
+            "properties": {
+              "name": {"enum": ["dense", "all-local", "interleaved"]},
+              "layer_types": {"$ref": "#/$defs/layer_types"},
+              "heldout_perplexity": {"type": "number", "exclusiveMinimum": 0},
+              "bucket_loss": {"type": "array", "minItems": 1, "items": {"type": "number"}}
+            }
+          }
+        },
+        "reason": {"enum": ["asset_missing"]}
+      },
+      "allOf": [
+        {"if": {"required": ["reason"]}, "then": {"properties": {"asset_id": {"type": "null"}, "asset_sha256": {"type": "null"}, "window": {"type": "null"}, "buckets": {"type": "null"}, "arms": {"type": "null"}}}},
+        {"if": {"not": {"required": ["reason"]}}, "then": {"properties": {"asset_id": {"const": "course-asset:w04-window-trio/v1"}, "asset_sha256": {"$ref": "#/$defs/sha256"}, "window": {"type": "integer"}, "buckets": {"type": "array"}, "arms": {"type": "array", "minItems": 3, "maxItems": 3}}}}
+      ]
+    },
+    "plot": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["path", "sha256", "groups"],
+      "properties": {
+        "path": {"const": "window-tradeoff.png"},
+        "sha256": {"$ref": "#/$defs/sha256"},
+        "groups": {"const": {"semantic results": ["held-out loss by position, trained trio"], "resource measurements": ["attention kernel time (s)", "cached positions under eviction"]}}
+      }
+    }
+  }
+}

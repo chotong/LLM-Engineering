@@ -1,0 +1,55 @@
+run_name: week-06
+model:
+  d_model: 1536
+  n_heads: 12
+  n_kv_heads: null
+  n_layers: 24
+  vocab_size: 8192
+  d_ff: 4608
+  max_context_length: 1024
+  norm_eps: 0.00001
+  tie_embeddings: true
+  pos_encoding: rope
+  rope_theta: 10000.0
+  qk_norm: true
+data:
+  tokenizer_name: PleIAs/Monad
+  tokenizer_revision: d8fce6b01ee5c5575bf00a74f6e6463ab5796112
+  tokens_path: assets/synth_monad_v1.npy
+  chat_template: null
+  sequence_length: 1024
+  num_workers: 4
+training:
+  # The staff memory model, depth 24 under the nanochat rule (about 0.58B parameters). The state
+  # probe trains it on random tokens: it needs no data.
+  microbatch_size_per_rank: 4
+  max_steps: 10
+  log_interval: 1
+  precision: bf16
+  loss_scale: none
+  grad_clip: 1.0
+  z_loss_weight: 0.0
+  checkpoint_interval: null
+  spike_window: 128
+  spike_sigma: 6.0
+optimizer:
+  name: adamw
+  lr: 0.0003
+  # The consensus for LLM pretraining; the default (0.9, 0.999) is what Weeks 2-4 ran.
+  betas: [0.9, 0.95]
+  eps: 1.0e-8
+  weight_decay: 0.1
+schedule:
+  schedule: wsd
+  warmup_steps: 1
+  # Stable to the end: the decay legs are branches, not part of this run.
+  decay_start_frac: 1.0
+  min_lr_frac: 0.0
+rng:
+  seed: 42
+  deterministic: false
+distributed:
+  # none trains one process. compare.py sets ddp, zero1 or fsdp2 per arm.
+  strategy: none
+  bucket_size: null
+  backend: null

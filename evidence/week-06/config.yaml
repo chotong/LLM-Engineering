@@ -1,0 +1,57 @@
+run_name: week-06-debug
+model:
+  d_model: 64
+  n_heads: 2
+  n_kv_heads: 2
+  n_layers: 2
+  vocab_size: 8192
+  d_ff: 192
+  max_context_length: 64
+  norm_eps: 1.0e-05
+  tie_embeddings: true
+  pos_encoding: rope
+  rope_theta: 10000.0
+  attention: mha
+  d_c: null
+  d_r: null
+  sliding_window: null
+  layer_types: null
+  qk_norm: true
+  architecture_recipe_revision: 92d63d4e8bb4df75c3b71618f31ddde2378b2bcd
+data:
+  tokenizer_name: PleIAs/Monad
+  tokenizer_revision: d8fce6b01ee5c5575bf00a74f6e6463ab5796112
+  tokens_path: assets/synth_monad_mini_v1.npy
+  chat_template: null
+  sequence_length: 64
+  num_workers: 0
+training:
+  microbatch_size_per_rank: 2
+  max_steps: 30
+  log_interval: 1
+  precision: fp32
+  loss_scale: none
+  grad_clip: 1.0
+  z_loss_weight: 0.0
+  checkpoint_interval: null
+  spike_window: 4
+  spike_sigma: 6.0
+optimizer:
+  name: adamw
+  lr: 0.001
+  betas:
+  - 0.9
+  - 0.95
+  eps: 1.0e-08
+  weight_decay: 0.1
+  momentum: null
+  ns_steps: null
+  update_rms_scale: null
+schedule:
+  schedule: wsd
+  warmup_steps: 2
+  decay_start_frac: 1.0
+  min_lr_frac: 0.0
+rng:
+  seed: 42
+  deterministic: false

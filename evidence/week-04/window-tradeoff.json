@@ -1,0 +1,253 @@
+{
+  "cached_positions": {
+    "all-local": {
+      "layer_types": [
+        "sliding_attention",
+        "sliding_attention",
+        "sliding_attention",
+        "sliding_attention",
+        "sliding_attention",
+        "sliding_attention",
+        "sliding_attention",
+        "sliding_attention"
+      ],
+      "positions": 8192
+    },
+    "dense": {
+      "layer_types": [
+        "full_attention",
+        "full_attention",
+        "full_attention",
+        "full_attention",
+        "full_attention",
+        "full_attention",
+        "full_attention",
+        "full_attention"
+      ],
+      "positions": 65536
+    },
+    "interleaved": {
+      "layer_types": [
+        "sliding_attention",
+        "sliding_attention",
+        "sliding_attention",
+        "full_attention",
+        "sliding_attention",
+        "sliding_attention",
+        "sliding_attention",
+        "full_attention"
+      ],
+      "positions": 22528
+    }
+  },
+  "environment": {
+    "cuda": "13.3",
+    "device": "NVIDIA H100",
+    "hostname": "uc3n106.localdomain",
+    "python": "3.12.3",
+    "torch": "2.13.0a0+9186a08b2c.nv26.07"
+  },
+  "kernels": [
+    {
+      "compile_s": null,
+      "computed_block_fraction": 1.0,
+      "device_time_s": 6.258479999999996e-05,
+      "failure": null,
+      "kernel": "sdpa-band",
+      "peak_allocated_bytes": 36709888,
+      "selected_backend": "CUDNN_ATTENTION",
+      "semantic_pair_fraction": 0.2188720703125,
+      "sequence_length": 1024,
+      "wall_time_s": 6.79639633744955e-05,
+      "window": 256
+    },
+    {
+      "compile_s": 4.884553965879604,
+      "computed_block_fraction": 0.5625,
+      "device_time_s": 4.605941999999999e-05,
+      "failure": null,
+      "kernel": "flex-causal",
+      "peak_allocated_bytes": 34873344,
+      "selected_backend": "flex_attention",
+      "semantic_pair_fraction": 0.2188720703125,
+      "sequence_length": 1024,
+      "wall_time_s": 4.857448395341635e-05,
+      "window": 256
+    },
+    {
+      "compile_s": 1.5576207479462028,
+      "computed_block_fraction": 0.328125,
+      "device_time_s": 2.518972000000001e-05,
+      "failure": null,
+      "kernel": "flex-window",
+      "peak_allocated_bytes": 34873344,
+      "selected_backend": "flex_attention",
+      "semantic_pair_fraction": 0.2188720703125,
+      "sequence_length": 1024,
+      "wall_time_s": 4.6880501322448254e-05,
+      "window": 256
+    },
+    {
+      "compile_s": null,
+      "computed_block_fraction": 1.0,
+      "device_time_s": 0.003957575419999995,
+      "failure": null,
+      "kernel": "sdpa-band",
+      "peak_allocated_bytes": 495072768,
+      "selected_backend": "CUDNN_ATTENTION",
+      "semantic_pair_fraction": 0.11719512939453125,
+      "sequence_length": 8192,
+      "wall_time_s": 0.0041029690811410545,
+      "window": 1024
+    },
+    {
+      "compile_s": 0.8969187259208411,
+      "computed_block_fraction": 0.5078125,
+      "device_time_s": 0.0018102102200000009,
+      "failure": null,
+      "kernel": "flex-causal",
+      "peak_allocated_bytes": 362950656,
+      "selected_backend": "flex_attention",
+      "semantic_pair_fraction": 0.11719512939453125,
+      "sequence_length": 8192,
+      "wall_time_s": 0.0016369575820863248,
+      "window": 1024
+    },
+    {
+      "compile_s": 0.8967767590656877,
+      "computed_block_fraction": 0.1318359375,
+      "device_time_s": 0.0004813942600000002,
+      "failure": null,
+      "kernel": "flex-window",
+      "peak_allocated_bytes": 362950656,
+      "selected_backend": "flex_attention",
+      "semantic_pair_fraction": 0.11719512939453125,
+      "sequence_length": 8192,
+      "wall_time_s": 0.0004603075003251433,
+      "window": 1024
+    }
+  ],
+  "plot": {
+    "groups": {
+      "resource measurements": [
+        "attention kernel time (s)",
+        "cached positions under eviction"
+      ],
+      "semantic results": [
+        "held-out loss by position, trained trio"
+      ]
+    },
+    "path": "window-tradeoff.png",
+    "sha256": "2de219b463ee8b895f348bd419b3884c9913b05c58b24f428488b32780d5ce54"
+  },
+  "protocol": {
+    "batch_size": 8,
+    "cache": {
+      "n_layers": 8,
+      "sequence_length": 8192,
+      "window": 1024
+    },
+    "dtype": "bf16",
+    "head_dim": 128,
+    "id": "w04-window-tradeoff",
+    "kernels": [
+      "sdpa-band",
+      "flex-causal",
+      "flex-window"
+    ],
+    "n_heads": 4,
+    "points": [
+      [
+        1024,
+        256
+      ],
+      [
+        8192,
+        1024
+      ]
+    ],
+    "repeats": 50,
+    "timing": "device kernel time from torch.profiler; synchronized wall time beside it; compilation excluded from both",
+    "version": 1,
+    "warmup": 10
+  },
+  "schema_version": 1,
+  "trio": {
+    "arms": [
+      {
+        "bucket_loss": [
+          3.8494,
+          3.2715,
+          3.0946
+        ],
+        "heldout_perplexity": 24.9774,
+        "layer_types": [
+          "full_attention",
+          "full_attention",
+          "full_attention",
+          "full_attention",
+          "full_attention",
+          "full_attention",
+          "full_attention",
+          "full_attention"
+        ],
+        "name": "dense"
+      },
+      {
+        "bucket_loss": [
+          3.7284,
+          3.3991,
+          3.3447
+        ],
+        "heldout_perplexity": 29.7277,
+        "layer_types": [
+          "sliding_attention",
+          "sliding_attention",
+          "sliding_attention",
+          "sliding_attention",
+          "sliding_attention",
+          "sliding_attention",
+          "sliding_attention",
+          "sliding_attention"
+        ],
+        "name": "all-local"
+      },
+      {
+        "bucket_loss": [
+          3.7586,
+          3.1991,
+          3.022
+        ],
+        "heldout_perplexity": 23.2034,
+        "layer_types": [
+          "sliding_attention",
+          "sliding_attention",
+          "sliding_attention",
+          "full_attention",
+          "sliding_attention",
+          "sliding_attention",
+          "sliding_attention",
+          "full_attention"
+        ],
+        "name": "interleaved"
+      }
+    ],
+    "asset_id": "course-asset:w04-window-trio/v1",
+    "asset_sha256": "356721a86caa59a1adc7d9eeeb78c839d56f9d05c19608cf58d3d9477e782e67",
+    "buckets": [
+      [
+        0,
+        64
+      ],
+      [
+        64,
+        505
+      ],
+      [
+        505,
+        1024
+      ]
+    ],
+    "window": 64
+  }
+}

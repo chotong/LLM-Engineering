@@ -1,0 +1,48 @@
+run_name: week-05-debug
+model:
+  d_model: 64
+  n_heads: 2
+  n_kv_heads: null
+  n_layers: 2
+  vocab_size: 8192
+  d_ff: 192
+  max_context_length: 64
+  norm_eps: 0.00001
+  tie_embeddings: true
+  pos_encoding: rope
+  rope_theta: 10000.0
+  qk_norm: true
+data:
+  tokenizer_name: PleIAs/Monad
+  tokenizer_revision: d8fce6b01ee5c5575bf00a74f6e6463ab5796112
+  tokens_path: assets/synth_monad_mini_v1.npy
+  chat_template: null
+  sequence_length: 64
+  num_workers: 0
+training:
+  # A CPU-sized week-05.yaml: every arm of the protocol runs from it in seconds.
+  microbatch_size_per_rank: 2
+  max_steps: 20
+  log_interval: 5
+  precision: bf16
+  loss_scale: none
+  grad_clip: 1.0
+  z_loss_weight: 0.0
+  # The mid-run checkpoint decay-60 branches from, at 60% of max_steps.
+  checkpoint_interval: 12
+  spike_window: 4
+  spike_sigma: 6.0
+optimizer:
+  name: adamw
+  lr: 0.001
+  betas: [0.9, 0.95]
+  eps: 1.0e-8
+  weight_decay: 0.1
+schedule:
+  schedule: wsd
+  warmup_steps: 2
+  decay_start_frac: 1.0
+  min_lr_frac: 0.0
+rng:
+  seed: 42
+  deterministic: false

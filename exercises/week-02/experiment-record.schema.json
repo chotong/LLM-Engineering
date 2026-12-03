@@ -1,0 +1,280 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "w02-experiment-record/v1",
+  "title": "Week 2 experiment record",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version", "protocol", "config", "config_fingerprint", "data",
+    "environment", "training_run", "analytic", "profiler", "arms", "gaps",
+    "plot", "fallback"
+  ],
+  "$defs": {
+    "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "dtype": {"enum": ["fp32", "bf16", "fp16"]},
+    "flops": {"type": "integer", "minimum": 0},
+    "bytes": {"type": "integer", "minimum": 0},
+    "nullable_bytes": {"type": ["integer", "null"], "minimum": 0},
+    "nullable_number": {"type": ["number", "null"]}
+  },
+  "properties": {
+    "schema_version": {"const": 1},
+    "protocol": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id", "version", "warmup_steps", "timed_steps", "profiler_forward_passes",
+        "batch_sizes", "dtypes", "window_start", "windows", "sequence_length"
+      ],
+      "properties": {
+        "id": {"const": "w02-measure"},
+        "version": {"const": 1},
+        "warmup_steps": {"const": 5},
+        "timed_steps": {"const": 10},
+        "profiler_forward_passes": {"const": 3},
+        "batch_sizes": {"const": [8, 16, 32, 64]},
+        "dtypes": {"const": ["fp32", "bf16"]},
+        "window_start": {"const": 0},
+        "windows": {"const": 1600},
+        "sequence_length": {"type": "integer", "minimum": 1}
+      }
+    },
+    "config": {"type": "object"},
+    "config_fingerprint": {"$ref": "#/$defs/sha256"},
+    "data": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["tokens_path", "tokens_sha256"],
+      "properties": {
+        "tokens_path": {"type": "string", "minLength": 1},
+        "tokens_sha256": {"$ref": "#/$defs/sha256"}
+      }
+    },
+    "environment": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["torch", "cuda", "device_name", "python", "hostname"],
+      "properties": {
+        "torch": {"type": "string", "minLength": 1},
+        "cuda": {"type": ["string", "null"]},
+        "device_name": {"type": "string", "minLength": 1},
+        "python": {"type": "string", "minLength": 1},
+        "hostname": {"type": "string", "minLength": 1}
+      }
+    },
+    "training_run": {
+      "oneOf": [
+        {"type": "null"},
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["steps", "wall_clock_s", "final_loss", "metrics_jsonl_sha256"],
+          "properties": {
+            "steps": {"type": "integer", "minimum": 0},
+            "wall_clock_s": {"type": "number", "minimum": 0},
+            "final_loss": {"type": "number"},
+            "metrics_jsonl_sha256": {"$ref": "#/$defs/sha256"}
+          }
+        }
+      ]
+    },
+    "analytic": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["parameters", "forward_flops", "six_nt", "memory_buckets"],
+      "properties": {
+        "parameters": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["tied", "untied", "measured"],
+          "properties": {
+            "tied": {"type": "integer", "minimum": 1},
+            "untied": {"type": "integer", "minimum": 1},
+            "measured": {"type": "integer", "minimum": 1}
+          }
+        },
+        "forward_flops": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["projections", "attention", "mlp", "vocab", "total"],
+          "properties": {
+            "projections": {"$ref": "#/$defs/flops"},
+            "attention": {"$ref": "#/$defs/flops"},
+            "mlp": {"$ref": "#/$defs/flops"},
+            "vocab": {"$ref": "#/$defs/flops"},
+            "total": {"$ref": "#/$defs/flops"}
+          }
+        },
+        "six_nt": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["per_step", "total", "label"],
+          "properties": {
+            "per_step": {"$ref": "#/$defs/flops"},
+            "total": {"$ref": "#/$defs/flops"},
+            "label": {"const": "coarse"}
+          }
+        },
+        "memory_buckets": {
+          "type": "array",
+          "minItems": 8,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["batch_size", "dtype", "assumptions", "buckets"],
+            "properties": {
+              "batch_size": {"type": "integer", "minimum": 1},
+              "dtype": {"$ref": "#/$defs/dtype"},
+              "assumptions": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "b_param", "b_grad", "b_act", "b_attn", "b_logits",
+                  "kappa", "n_attn", "master_weights"
+                ],
+                "properties": {
+                  "b_param": {"type": "integer", "minimum": 1},
+                  "b_grad": {"type": "integer", "minimum": 1},
+                  "b_act": {"type": "integer", "minimum": 1},
+                  "b_attn": {"type": "integer", "minimum": 1},
+                  "b_logits": {"type": "integer", "minimum": 1},
+                  "kappa": {"const": 4},
+                  "n_attn": {
+                    "description": "The attention-matrix materialization assumption you declare: 2 counts two simultaneously resident matrices, 1 counts one under an inspected naive backend, and 0 counts none under a fused full-matrix kernel. The week specification offers all three and exercise item 6 asks you to declare one, so this is an enum rather than a pinned constant.",
+                    "enum": [0, 1, 2]
+                  },
+                  "master_weights": {"enum": [0, 1]}
+                }
+              },
+              "buckets": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "parameters", "gradients", "adam_moments", "master_weights",
+                  "activations", "attention", "logits", "total"
+                ],
+                "properties": {
+                  "parameters": {"$ref": "#/$defs/bytes"},
+                  "gradients": {"$ref": "#/$defs/bytes"},
+                  "adam_moments": {"$ref": "#/$defs/bytes"},
+                  "master_weights": {"$ref": "#/$defs/bytes"},
+                  "activations": {"$ref": "#/$defs/bytes"},
+                  "attention": {"$ref": "#/$defs/bytes"},
+                  "logits": {"$ref": "#/$defs/bytes"},
+                  "total": {"$ref": "#/$defs/bytes"}
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "profiler": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["flops_total", "by_op"],
+      "properties": {
+        "flops_total": {"$ref": "#/$defs/flops"},
+        "by_op": {"type": "object", "additionalProperties": {"$ref": "#/$defs/flops"}}
+      }
+    },
+    "arms": {
+      "type": "array",
+      "minItems": 8,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "batch_size", "dtype", "status", "loss_mean", "tokens_per_s",
+          "peak_allocated_bytes", "peak_reserved_bytes"
+        ],
+        "properties": {
+          "batch_size": {"type": "integer", "minimum": 1},
+          "dtype": {"$ref": "#/$defs/dtype"},
+          "status": {"enum": ["measured", "null"]},
+          "reason": {
+            "enum": ["cuda_unavailable", "dtype_unsupported", "staff_declared_incident"]
+          },
+          "loss_mean": {"$ref": "#/$defs/nullable_number"},
+          "tokens_per_s": {"$ref": "#/$defs/nullable_number"},
+          "peak_allocated_bytes": {"$ref": "#/$defs/nullable_bytes"},
+          "peak_reserved_bytes": {"$ref": "#/$defs/nullable_bytes"}
+        },
+        "allOf": [
+          {
+            "if": {"properties": {"status": {"const": "null"}}, "required": ["status"]},
+            "then": {"required": ["reason"]}
+          },
+          {
+            "if": {
+              "properties": {"status": {"const": "measured"}},
+              "required": ["status"]
+            },
+            "then": {
+              "not": {"required": ["reason"]},
+              "properties": {
+                "loss_mean": {"type": "number"},
+                "tokens_per_s": {"type": "number"},
+                "peak_allocated_bytes": {"type": "integer"},
+                "peak_reserved_bytes": {"type": "integer"}
+              }
+            }
+          }
+        ]
+      }
+    },
+    "gaps": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["flops", "memory"],
+      "properties": {
+        "flops": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["analytic", "profiler", "explanation"],
+          "properties": {
+            "analytic": {"$ref": "#/$defs/flops"},
+            "profiler": {"$ref": "#/$defs/flops"},
+            "explanation": {"type": "string", "minLength": 40}
+          }
+        },
+        "memory": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["analytic_bytes", "allocated", "reserved", "explanation"],
+          "properties": {
+            "analytic_bytes": {"$ref": "#/$defs/bytes"},
+            "allocated": {"$ref": "#/$defs/nullable_bytes"},
+            "reserved": {"$ref": "#/$defs/nullable_bytes"},
+            "explanation": {"type": "string", "minLength": 40}
+          }
+        }
+      }
+    },
+    "plot": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["path", "sha256"],
+      "properties": {
+        "path": {"type": "string", "minLength": 1},
+        "sha256": {"$ref": "#/$defs/sha256"}
+      }
+    },
+    "fallback": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["used"],
+      "properties": {
+        "used": {"type": "boolean"},
+        "reference_record_sha256": {"$ref": "#/$defs/sha256"},
+        "trace_sha256": {"$ref": "#/$defs/sha256"}
+      },
+      "allOf": [
+        {
+          "if": {"properties": {"used": {"const": true}}, "required": ["used"]},
+          "then": {"required": ["reference_record_sha256", "trace_sha256"]}
+        }
+      ]
+    }
+  }
+}

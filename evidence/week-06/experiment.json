@@ -1,0 +1,1263 @@
+{
+  "conclusions": {
+    "collectives": "At 4 gloo ranks every curve is flat up to 64 KiB: all-reduce ~0.55-0.58 ms, reduce-scatter ~0.55-0.63 ms, all-gather ~0.32-0.37 ms, so latency sets the time. All three start to rise between 64 KiB and 256 KiB (0.71 / 0.77 / 0.47 ms at 256 KiB) and grow roughly linearly from 1 MiB on (at 2 ranks the same knee, floors ~0.29 / 0.27 / 0.20 ms). The identity holds exactly (max diff 0.0 at every size). Reduce-scatter + all-gather is slower than one all-reduce at every size. For small tensors it is ~1.6x slower (4 KiB, 4 ranks: 0.87 vs 0.55 ms) because it pays two latency floors instead of one. For large tensors the ring model says the pair moves the same 2S(N-1)/N bytes, so it should cost about the same, but on gloo it is ~2x slower (64 MiB, 4 ranks: 116 vs 59 ms; bus bandwidth 0.87 vs 1.71 GB/s): gloo's CPU reduce-scatter is not a bandwidth-optimal ring (alone it takes 74 ms, longer than the whole all-reduce), and the two calls synchronize and copy separately. The equal-bytes argument is a volume model; the time depends on the library's implementation.",
+    "communication_budget": "Communication: P = 0.58e9, s = 4 B x P = 2.32 GB (fp32 gradients), N = 4, beta = 450 GB/s, alpha = 0.55 ms (the flat part of my 4-rank gloo all-reduce curve). t = alpha + 2s(N-1)/(N beta) = 0.55 ms + 3.48 GB / 450 GB/s = 0.55 + 7.73 ms = ~8.3 ms. The gloo alpha is only a stand-in: it is CPU processes talking over TCP loopback with Python and kernel overhead per call, while NCCL over NVLink starts a collective in microseconds, so the real alpha is far smaller and t is ~7.7 ms, set by bandwidth. Compute: T = 4 x 1024 = 4096 tokens per GPU, 6 x 0.58e9 x 4096 = 1.43e13 FLOP, at 0.4 x 989.5 TFLOP/s = 396 TFLOP/s that is ~36 ms. The all-reduce is ~23% of the compute time, so DDP is not communication-bound for this model on four H100s: even exposed it adds under a quarter, and with buckets most of it hides behind the ~24 ms backward pass. It would become communication-bound over a ~9x slower inter-node link (~70 ms at 50 GB/s) or with a much smaller per-GPU batch.",
+    "memory": "DDP shards nothing: every rank holds full parameters, gradients and optimizer state (4 ranks, rank 0: 2.43 + 2.43 + 4.85 MB, the same as one process). ZeRO-1 shards only the optimizer state (2.43 + 2.43 + 1.21 MB at 4 ranks, 2.43 at 2 ranks): the fp32 parameters are the master weights that forward reads on every rank, and the full gradients stay too. FSDP2 shards all three (0.61 + 0.61 + 1.21 MB at 4 ranks). The held bytes match predicted_state_bytes to the printed precision at both 2 and 4 ranks; the only possible difference is the padding to a multiple of N, a few elements out of ~0.6M parameters. 7B on four 80 GB GPUs with this trainer's 4 + 4 + 8 B per parameter: DDP holds 16 B x 7e9 = 112 GB per GPU, which does not fit. ZeRO-1 holds (4 + 4 + 8/4) B x 7e9 = 70 GB, which fits but leaves only ~10 GB for activations and buffers. FSDP2 holds 16/4 B x 7e9 = 28 GB, which fits with ample room."
+  },
+  "own": {
+    "cpu-world-2": {
+      "collectives": [
+        {
+          "all_gather_s": 0.00019477447494864464,
+          "all_reduce_s": 0.00028883572667837143,
+          "bus_bandwidth": {
+            "all_gather": 10514724.788964199,
+            "all_reduce": 14181071.182239993,
+            "reduce_scatter": 7650639.305403055
+          },
+          "bytes": 4096,
+          "halves_bus_bandwidth": 8856895.610574594,
+          "identity_max_abs_diff": 0.0,
+          "reduce_scatter_s": 0.000267690047621727
+        },
+        {
+          "all_gather_s": 0.00016278820112347603,
+          "all_reduce_s": 0.0002574799582362175,
+          "bus_bandwidth": {
+            "all_gather": 50323057.46647024,
+            "all_reduce": 63632137.0883903,
+            "reduce_scatter": 31361135.99917284
+          },
+          "bytes": 16384,
+          "halves_bus_bandwidth": 38641215.20068531,
+          "identity_max_abs_diff": 0.0,
+          "reduce_scatter_s": 0.0002612150274217129
+        },
+        {
+          "all_gather_s": 0.00018154876306653023,
+          "all_reduce_s": 0.0002788505516946316,
+          "bus_bandwidth": {
+            "all_gather": 180491452.800435,
+            "all_reduce": 235021948.50153384,
+            "reduce_scatter": 109044559.49467629
+          },
+          "bytes": 65536,
+          "halves_bus_bandwidth": 135952766.68462917,
+          "identity_max_abs_diff": 0.0,
+          "reduce_scatter_s": 0.0003005010075867176
+        },
+        {
+          "all_gather_s": 0.0002696150913834572,
+          "all_reduce_s": 0.0004090378060936928,
+          "bus_bandwidth": {
+            "all_gather": 486144893.9205864,
+            "all_reduce": 640879635.3165317,
+            "reduce_scatter": 285806372.2825988
+          },
+          "bytes": 262144,
+          "halves_bus_bandwidth": 359979482.17259705,
+          "identity_max_abs_diff": 0.0,
+          "reduce_scatter_s": 0.00045860419049859047
+        },
+        {
+          "all_gather_s": 0.000569851603358984,
+          "all_reduce_s": 0.0008295807056128979,
+          "bus_bandwidth": {
+            "all_gather": 920043037.3619907,
+            "all_reduce": 1263983109.6665964,
+            "reduce_scatter": 517787016.48264617
+          },
+          "bytes": 1048576,
+          "halves_bus_bandwidth": 662646239.8354796,
+          "identity_max_abs_diff": 0.0,
+          "reduce_scatter_s": 0.0010125553235411644
+        },
+        {
+          "all_gather_s": 0.0019022277556359768,
+          "all_reduce_s": 0.0027592601254582405,
+          "bus_bandwidth": {
+            "all_gather": 1102471559.3527093,
+            "all_reduce": 1520082851.6678674,
+            "reduce_scatter": 630789468.3768356
+          },
+          "bytes": 4194304,
+          "halves_bus_bandwidth": 802449761.1137539,
+          "identity_max_abs_diff": 0.0,
+          "reduce_scatter_s": 0.0033246465027332306
+        },
+        {
+          "all_gather_s": 0.008306547068059444,
+          "all_reduce_s": 0.010738440323621035,
+          "bus_bandwidth": {
+            "all_gather": 1009879066.6287919,
+            "all_reduce": 1562351281.4142709,
+            "reduce_scatter": 605642996.295183
+          },
+          "bytes": 16777216,
+          "halves_bus_bandwidth": 757187039.2185748,
+          "identity_max_abs_diff": 0.0,
+          "reduce_scatter_s": 0.013850747141987085
+        },
+        {
+          "all_gather_s": 0.033265520352870226,
+          "all_reduce_s": 0.04442009376361966,
+          "bus_bandwidth": {
+            "all_gather": 1008685018.1228218,
+            "all_reduce": 1510777180.190524,
+            "reduce_scatter": 571863141.9139255
+          },
+          "bytes": 67108864,
+          "halves_bus_bandwidth": 729911050.1660521,
+          "identity_max_abs_diff": 0.0,
+          "reduce_scatter_s": 0.058675633277744055
+        }
+      ],
+      "environment": {
+        "cuda": null,
+        "device_name": null,
+        "hostname": "compute-20",
+        "python": "3.12.8",
+        "torch": "2.13.0+cpu"
+      },
+      "parity": {
+        "ddp-one-bucket": {
+          "loss": [
+            9.00164794921875,
+            9.029212951660156,
+            9.007007598876953,
+            9.0180025100708,
+            8.98535442352295,
+            8.94705867767334,
+            8.897915840148926,
+            8.865350723266602,
+            8.886259078979492,
+            8.810717582702637,
+            8.790239334106445,
+            8.781295776367188,
+            8.680477142333984,
+            8.66201400756836,
+            8.669931411743164,
+            8.601400375366211,
+            8.636709213256836,
+            8.576360702514648,
+            8.455316543579102,
+            8.528717994689941,
+            8.536796569824219,
+            8.29292106628418,
+            8.353599548339844,
+            8.357799530029297,
+            8.302996635437012,
+            8.230987548828125,
+            8.186708450317383,
+            8.166624069213867,
+            8.207622528076172,
+            8.131946563720703
+          ],
+          "max_abs_param_diff": 4.0046870708465576e-07,
+          "step": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16,
+            17,
+            18,
+            19,
+            20,
+            21,
+            22,
+            23,
+            24,
+            25,
+            26,
+            27,
+            28,
+            29,
+            30
+          ]
+        },
+        "ddp-small-buckets": {
+          "loss": [
+            9.00164794921875,
+            9.029212951660156,
+            9.007007598876953,
+            9.0180025100708,
+            8.98535442352295,
+            8.94705867767334,
+            8.897915840148926,
+            8.865350723266602,
+            8.886259078979492,
+            8.810717582702637,
+            8.790239334106445,
+            8.781295776367188,
+            8.680477142333984,
+            8.66201400756836,
+            8.669931411743164,
+            8.601400375366211,
+            8.636709213256836,
+            8.576360702514648,
+            8.455316543579102,
+            8.528717994689941,
+            8.536796569824219,
+            8.29292106628418,
+            8.353599548339844,
+            8.357799530029297,
+            8.302996635437012,
+            8.230987548828125,
+            8.186708450317383,
+            8.166624069213867,
+            8.207622528076172,
+            8.131946563720703
+          ],
+          "max_abs_param_diff": 4.0046870708465576e-07,
+          "step": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16,
+            17,
+            18,
+            19,
+            20,
+            21,
+            22,
+            23,
+            24,
+            25,
+            26,
+            27,
+            28,
+            29,
+            30
+          ]
+        },
+        "fsdp2": {
+          "loss": [
+            9.00164794921875,
+            9.029212951660156,
+            9.007007598876953,
+            9.0180025100708,
+            8.98535442352295,
+            8.947059631347656,
+            8.897915840148926,
+            8.865350723266602,
+            8.886260032653809,
+            8.810717582702637,
+            8.790239334106445,
+            8.781295776367188,
+            8.680477142333984,
+            8.66201400756836,
+            8.669931411743164,
+            8.601400375366211,
+            8.636709213256836,
+            8.576361656188965,
+            8.455316543579102,
+            8.528717994689941,
+            8.536795616149902,
+            8.292920112609863,
+            8.353598594665527,
+            8.35779857635498,
+            8.302995681762695,
+            8.230986595153809,
+            8.186705589294434,
+            8.166622161865234,
+            8.207620620727539,
+            8.131945610046387
+          ],
+          "max_abs_param_diff": 4.781410098075867e-06,
+          "step": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16,
+            17,
+            18,
+            19,
+            20,
+            21,
+            22,
+            23,
+            24,
+            25,
+            26,
+            27,
+            28,
+            29,
+            30
+          ]
+        },
+        "reference": {
+          "loss": [
+            9.001646995544434,
+            9.02921199798584,
+            9.007007598876953,
+            9.0180025100708,
+            8.985353469848633,
+            8.947059631347656,
+            8.897915840148926,
+            8.865351676940918,
+            8.886259078979492,
+            8.810717582702637,
+            8.790240287780762,
+            8.781295776367188,
+            8.680477142333984,
+            8.66201400756836,
+            8.66993236541748,
+            8.601400375366211,
+            8.636709213256836,
+            8.576361656188965,
+            8.455316543579102,
+            8.528717994689941,
+            8.536796569824219,
+            8.29292106628418,
+            8.353599548339844,
+            8.357799530029297,
+            8.302996635437012,
+            8.230988502502441,
+            8.186708450317383,
+            8.166624069213867,
+            8.207622528076172,
+            8.13194751739502
+          ],
+          "step": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16,
+            17,
+            18,
+            19,
+            20,
+            21,
+            22,
+            23,
+            24,
+            25,
+            26,
+            27,
+            28,
+            29,
+            30
+          ]
+        },
+        "zero1": {
+          "loss": [
+            9.00164794921875,
+            9.029212951660156,
+            9.007007598876953,
+            9.0180025100708,
+            8.98535442352295,
+            8.947059631347656,
+            8.897915840148926,
+            8.865350723266602,
+            8.886260032653809,
+            8.810717582702637,
+            8.790239334106445,
+            8.781295776367188,
+            8.680477142333984,
+            8.66201400756836,
+            8.669931411743164,
+            8.601400375366211,
+            8.636709213256836,
+            8.576360702514648,
+            8.455316543579102,
+            8.528717041015625,
+            8.536794662475586,
+            8.292919158935547,
+            8.353597640991211,
+            8.357796669006348,
+            8.302993774414062,
+            8.230985641479492,
+            8.186704635620117,
+            8.166620254516602,
+            8.207619667053223,
+            8.131942749023438
+          ],
+          "max_abs_param_diff": 7.197260856628418e-06,
+          "step": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16,
+            17,
+            18,
+            19,
+            20,
+            21,
+            22,
+            23,
+            24,
+            25,
+            26,
+            27,
+            28,
+            29,
+            30
+          ]
+        }
+      },
+      "probe": [
+        {
+          "held": {
+            "gradients": 2426624,
+            "optimizer": 4853248,
+            "parameters": 2426624
+          },
+          "memory": null,
+          "parameters": 606656,
+          "predicted": {
+            "gradients": 2426624,
+            "optimizer": 4853248,
+            "parameters": 2426624
+          },
+          "rank": 0,
+          "step_s": null,
+          "strategy": "ddp"
+        },
+        {
+          "held": {
+            "gradients": 2426624,
+            "optimizer": 4853248,
+            "parameters": 2426624
+          },
+          "memory": null,
+          "parameters": 606656,
+          "predicted": {
+            "gradients": 2426624,
+            "optimizer": 4853248,
+            "parameters": 2426624
+          },
+          "rank": 1,
+          "step_s": null,
+          "strategy": "ddp"
+        },
+        {
+          "held": {
+            "gradients": 2426624,
+            "optimizer": 2426624,
+            "parameters": 2426624
+          },
+          "memory": null,
+          "parameters": 606656,
+          "predicted": {
+            "gradients": 2426624,
+            "optimizer": 2426624.0,
+            "parameters": 2426624
+          },
+          "rank": 0,
+          "step_s": null,
+          "strategy": "zero1"
+        },
+        {
+          "held": {
+            "gradients": 2426624,
+            "optimizer": 2426624,
+            "parameters": 2426624
+          },
+          "memory": null,
+          "parameters": 606656,
+          "predicted": {
+            "gradients": 2426624,
+            "optimizer": 2426624.0,
+            "parameters": 2426624
+          },
+          "rank": 1,
+          "step_s": null,
+          "strategy": "zero1"
+        },
+        {
+          "held": {
+            "gradients": 1213312,
+            "optimizer": 2426624,
+            "parameters": 1213312
+          },
+          "memory": null,
+          "parameters": 606656,
+          "predicted": {
+            "gradients": 1213312.0,
+            "optimizer": 2426624.0,
+            "parameters": 1213312.0
+          },
+          "rank": 0,
+          "step_s": null,
+          "strategy": "fsdp2"
+        },
+        {
+          "held": {
+            "gradients": 1213312,
+            "optimizer": 2426624,
+            "parameters": 1213312
+          },
+          "memory": null,
+          "parameters": 606656,
+          "predicted": {
+            "gradients": 1213312.0,
+            "optimizer": 2426624.0,
+            "parameters": 1213312.0
+          },
+          "rank": 1,
+          "step_s": null,
+          "strategy": "fsdp2"
+        }
+      ],
+      "world": 2
+    },
+    "cpu-world-4": {
+      "collectives": [
+        {
+          "all_gather_s": 0.0003154212608933449,
+          "all_reduce_s": 0.0005528237670660019,
+          "bus_bandwidth": {
+            "all_gather": 9739356.159123186,
+            "all_reduce": 11113849.23374046,
+            "reduce_scatter": 5571628.294025491
+          },
+          "bytes": 4096,
+          "halves_bus_bandwidth": 7088253.862161405,
+          "identity_max_abs_diff": 0.0,
+          "reduce_scatter_s": 0.0005513648502528667
+        },
+        {
+          "all_gather_s": 0.0003236657939851284,
+          "all_reduce_s": 0.0005615847185254097,
+          "bus_bandwidth": {
+            "all_gather": 37965086.91482116,
+            "all_reduce": 43761874.547674365,
+            "reduce_scatter": 21505831.619810127
+          },
+          "bytes": 16384,
+          "halves_bus_bandwidth": 27457815.912029367,
+          "identity_max_abs_diff": 0.0,
+          "reduce_scatter_s": 0.000571379903703928
+        },
+        {
+          "all_gather_s": 0.00037237629294395447,
+          "all_reduce_s": 0.0005844901315867901,
+          "bus_bandwidth": {
+            "all_gather": 131995513.4936524,
+            "all_reduce": 168187612.9082309,
+            "reduce_scatter": 78155478.7309317
+          },
+          "bytes": 65536,
+          "halves_bus_bandwidth": 98178670.8521164,
+          "identity_max_abs_diff": 0.0,
+          "reduce_scatter_s": 0.0006289002485573292
+        },
+        {
+          "all_gather_s": 0.0004647728055715561,
+          "all_reduce_s": 0.0007106517441570759,
+          "bus_bandwidth": {
+            "all_gather": 423019586.4369056,
+            "all_reduce": 553317434.6407952,
+            "reduce_scatter": 254223107.04571244
+          },
+          "bytes": 262144,
+          "halves_bus_bandwidth": 317585865.86491567,
+          "identity_max_abs_diff": 0.0,
+          "reduce_scatter_s": 0.0007733679376542568
+        },
+        {
+          "all_gather_s": 0.0008181394077837467,
+          "all_reduce_s": 0.0012960517778992653,
+          "bus_bandwidth": {
+            "all_gather": 961244492.7085975,
+            "all_reduce": 1213581144.5352993,
+            "reduce_scatter": 549747224.0876236
+          },
+          "bytes": 1048576,
+          "halves_bus_bandwidth": 699463121.6861069,
+          "identity_max_abs_diff": 0.0,
+          "reduce_scatter_s": 0.0014305338263511658
+        },
+        {
+          "all_gather_s": 0.002448850777000189,
+          "all_reduce_s": 0.0036486811004579067,
+          "bus_bandwidth": {
+            "all_gather": 1284573167.7670767,
+            "all_reduce": 1724309641.423699,
+            "reduce_scatter": 714560748.9397513
+          },
+          "bytes": 4194304,
+          "halves_bus_bandwidth": 918303228.3696295,
+          "identity_max_abs_diff": 0.0,
+          "reduce_scatter_s": 0.004402324091643095
+        },
+        {
+          "all_gather_s": 0.010151100344955921,
+          "all_reduce_s": 0.01450097793713212,
+          "bus_bandwidth": {
+            "all_gather": 1239561384.7175145,
+            "all_reduce": 1735457022.9059381,
+            "reduce_scatter": 708676357.2355571
+          },
+          "bytes": 16777216,
+          "halves_bus_bandwidth": 901787115.3762207,
+          "identity_max_abs_diff": 0.0,
+          "reduce_scatter_s": 0.01775551261380315
+        },
+        {
+          "all_gather_s": 0.041587237268686295,
+          "all_reduce_s": 0.05882257083430886,
+          "bus_bandwidth": {
+            "all_gather": 1210266690.1101875,
+            "all_reduce": 1711303919.095068,
+            "reduce_scatter": 679188805.3084233
+          },
+          "bytes": 67108864,
+          "halves_bus_bandwidth": 870091504.5140063,
+          "identity_max_abs_diff": 0.0,
+          "reduce_scatter_s": 0.07410553237423301
+        }
+      ],
+      "environment": {
+        "cuda": null,
+        "device_name": null,
+        "hostname": "compute-20",
+        "python": "3.12.8",
+        "torch": "2.13.0+cpu"
+      },
+      "parity": {
+        "ddp-one-bucket": {
+          "loss": [
+            9.015430450439453,
+            9.036413192749023,
+            9.007499694824219,
+            8.970949172973633,
+            8.952966690063477,
+            8.936394691467285,
+            8.8779878616333,
+            8.856990814208984,
+            8.856186866760254,
+            8.773835182189941,
+            8.742875099182129,
+            8.702874183654785,
+            8.658432006835938,
+            8.59180736541748,
+            8.591691970825195,
+            8.567024230957031,
+            8.50269889831543,
+            8.48890495300293,
+            8.498771667480469,
+            8.384157180786133,
+            8.315343856811523,
+            8.379596710205078,
+            8.31323528289795,
+            8.26957893371582,
+            8.242485046386719,
+            8.200634002685547,
+            8.154289245605469,
+            8.139781951904297,
+            8.041849136352539,
+            8.073768615722656
+          ],
+          "max_abs_param_diff": 8.065253496170044e-07,
+          "step": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16,
+            17,
+            18,
+            19,
+            20,
+            21,
+            22,
+            23,
+            24,
+            25,
+            26,
+            27,
+            28,
+            29,
+            30
+          ]
+        },
+        "ddp-small-buckets": {
+          "loss": [
+            9.015430450439453,
+            9.036413192749023,
+            9.007499694824219,
+            8.970949172973633,
+            8.952966690063477,
+            8.936394691467285,
+            8.8779878616333,
+            8.856990814208984,
+            8.856186866760254,
+            8.773835182189941,
+            8.742875099182129,
+            8.702874183654785,
+            8.658432006835938,
+            8.59180736541748,
+            8.591691970825195,
+            8.567024230957031,
+            8.502699851989746,
+            8.48890495300293,
+            8.498771667480469,
+            8.384157180786133,
+            8.315343856811523,
+            8.379596710205078,
+            8.313236236572266,
+            8.26957893371582,
+            8.242485046386719,
+            8.20063304901123,
+            8.154290199279785,
+            8.139782905578613,
+            8.041849136352539,
+            8.073768615722656
+          ],
+          "max_abs_param_diff": 3.8370490074157715e-07,
+          "step": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16,
+            17,
+            18,
+            19,
+            20,
+            21,
+            22,
+            23,
+            24,
+            25,
+            26,
+            27,
+            28,
+            29,
+            30
+          ]
+        },
+        "fsdp2": {
+          "loss": [
+            9.015430450439453,
+            9.036413192749023,
+            9.007499694824219,
+            8.97095012664795,
+            8.952966690063477,
+            8.936395645141602,
+            8.877986907958984,
+            8.856990814208984,
+            8.856186866760254,
+            8.773834228515625,
+            8.742874145507812,
+            8.702872276306152,
+            8.658430099487305,
+            8.591806411743164,
+            8.591691017150879,
+            8.567022323608398,
+            8.502696990966797,
+            8.48890209197998,
+            8.498769760131836,
+            8.384154319763184,
+            8.31534194946289,
+            8.379594802856445,
+            8.313233375549316,
+            8.269577026367188,
+            8.242483139038086,
+            8.200630187988281,
+            8.154287338256836,
+            8.139779090881348,
+            8.04184627532959,
+            8.073765754699707
+          ],
+          "max_abs_param_diff": 1.0278075933456421e-05,
+          "step": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16,
+            17,
+            18,
+            19,
+            20,
+            21,
+            22,
+            23,
+            24,
+            25,
+            26,
+            27,
+            28,
+            29,
+            30
+          ]
+        },
+        "reference": {
+          "loss": [
+            9.015429496765137,
+            9.036412239074707,
+            9.007499694824219,
+            8.970949172973633,
+            8.952966690063477,
+            8.936395645141602,
+            8.877986907958984,
+            8.856990814208984,
+            8.856186866760254,
+            8.773835182189941,
+            8.742874145507812,
+            8.702873229980469,
+            8.658431053161621,
+            8.591808319091797,
+            8.591692924499512,
+            8.567024230957031,
+            8.50269889831543,
+            8.488903999328613,
+            8.498770713806152,
+            8.384156227111816,
+            8.315343856811523,
+            8.379596710205078,
+            8.31323528289795,
+            8.26957893371582,
+            8.242485046386719,
+            8.200632095336914,
+            8.154290199279785,
+            8.139781951904297,
+            8.041849136352539,
+            8.073768615722656
+          ],
+          "step": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16,
+            17,
+            18,
+            19,
+            20,
+            21,
+            22,
+            23,
+            24,
+            25,
+            26,
+            27,
+            28,
+            29,
+            30
+          ]
+        },
+        "zero1": {
+          "loss": [
+            9.015430450439453,
+            9.036413192749023,
+            9.007499694824219,
+            8.970949172973633,
+            8.952966690063477,
+            8.936394691467285,
+            8.877986907958984,
+            8.856990814208984,
+            8.856186866760254,
+            8.773834228515625,
+            8.742874145507812,
+            8.702872276306152,
+            8.658430099487305,
+            8.591806411743164,
+            8.591691017150879,
+            8.567022323608398,
+            8.50269603729248,
+            8.48890209197998,
+            8.498769760131836,
+            8.3841552734375,
+            8.315340042114258,
+            8.379594802856445,
+            8.313233375549316,
+            8.269576072692871,
+            8.24248218536377,
+            8.200629234313965,
+            8.15428638458252,
+            8.139778137207031,
+            8.041845321655273,
+            8.07376480102539
+          ],
+          "max_abs_param_diff": 1.272931694984436e-05,
+          "step": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16,
+            17,
+            18,
+            19,
+            20,
+            21,
+            22,
+            23,
+            24,
+            25,
+            26,
+            27,
+            28,
+            29,
+            30
+          ]
+        }
+      },
+      "probe": [
+        {
+          "held": {
+            "gradients": 2426624,
+            "optimizer": 4853248,
+            "parameters": 2426624
+          },
+          "memory": null,
+          "parameters": 606656,
+          "predicted": {
+            "gradients": 2426624,
+            "optimizer": 4853248,
+            "parameters": 2426624
+          },
+          "rank": 0,
+          "step_s": null,
+          "strategy": "ddp"
+        },
+        {
+          "held": {
+            "gradients": 2426624,
+            "optimizer": 4853248,
+            "parameters": 2426624
+          },
+          "memory": null,
+          "parameters": 606656,
+          "predicted": {
+            "gradients": 2426624,
+            "optimizer": 4853248,
+            "parameters": 2426624
+          },
+          "rank": 1,
+          "step_s": null,
+          "strategy": "ddp"
+        },
+        {
+          "held": {
+            "gradients": 2426624,
+            "optimizer": 4853248,
+            "parameters": 2426624
+          },
+          "memory": null,
+          "parameters": 606656,
+          "predicted": {
+            "gradients": 2426624,
+            "optimizer": 4853248,
+            "parameters": 2426624
+          },
+          "rank": 2,
+          "step_s": null,
+          "strategy": "ddp"
+        },
+        {
+          "held": {
+            "gradients": 2426624,
+            "optimizer": 4853248,
+            "parameters": 2426624
+          },
+          "memory": null,
+          "parameters": 606656,
+          "predicted": {
+            "gradients": 2426624,
+            "optimizer": 4853248,
+            "parameters": 2426624
+          },
+          "rank": 3,
+          "step_s": null,
+          "strategy": "ddp"
+        },
+        {
+          "held": {
+            "gradients": 2426624,
+            "optimizer": 1213312,
+            "parameters": 2426624
+          },
+          "memory": null,
+          "parameters": 606656,
+          "predicted": {
+            "gradients": 2426624,
+            "optimizer": 1213312.0,
+            "parameters": 2426624
+          },
+          "rank": 0,
+          "step_s": null,
+          "strategy": "zero1"
+        },
+        {
+          "held": {
+            "gradients": 2426624,
+            "optimizer": 1213312,
+            "parameters": 2426624
+          },
+          "memory": null,
+          "parameters": 606656,
+          "predicted": {
+            "gradients": 2426624,
+            "optimizer": 1213312.0,
+            "parameters": 2426624
+          },
+          "rank": 1,
+          "step_s": null,
+          "strategy": "zero1"
+        },
+        {
+          "held": {
+            "gradients": 2426624,
+            "optimizer": 1213312,
+            "parameters": 2426624
+          },
+          "memory": null,
+          "parameters": 606656,
+          "predicted": {
+            "gradients": 2426624,
+            "optimizer": 1213312.0,
+            "parameters": 2426624
+          },
+          "rank": 2,
+          "step_s": null,
+          "strategy": "zero1"
+        },
+        {
+          "held": {
+            "gradients": 2426624,
+            "optimizer": 1213312,
+            "parameters": 2426624
+          },
+          "memory": null,
+          "parameters": 606656,
+          "predicted": {
+            "gradients": 2426624,
+            "optimizer": 1213312.0,
+            "parameters": 2426624
+          },
+          "rank": 3,
+          "step_s": null,
+          "strategy": "zero1"
+        },
+        {
+          "held": {
+            "gradients": 606656,
+            "optimizer": 1213312,
+            "parameters": 606656
+          },
+          "memory": null,
+          "parameters": 606656,
+          "predicted": {
+            "gradients": 606656.0,
+            "optimizer": 1213312.0,
+            "parameters": 606656.0
+          },
+          "rank": 0,
+          "step_s": null,
+          "strategy": "fsdp2"
+        },
+        {
+          "held": {
+            "gradients": 606656,
+            "optimizer": 1213312,
+            "parameters": 606656
+          },
+          "memory": null,
+          "parameters": 606656,
+          "predicted": {
+            "gradients": 606656.0,
+            "optimizer": 1213312.0,
+            "parameters": 606656.0
+          },
+          "rank": 1,
+          "step_s": null,
+          "strategy": "fsdp2"
+        },
+        {
+          "held": {
+            "gradients": 606656,
+            "optimizer": 1213312,
+            "parameters": 606656
+          },
+          "memory": null,
+          "parameters": 606656,
+          "predicted": {
+            "gradients": 606656.0,
+            "optimizer": 1213312.0,
+            "parameters": 606656.0
+          },
+          "rank": 2,
+          "step_s": null,
+          "strategy": "fsdp2"
+        },
+        {
+          "held": {
+            "gradients": 606656,
+            "optimizer": 1213312,
+            "parameters": 606656
+          },
+          "memory": null,
+          "parameters": 606656,
+          "predicted": {
+            "gradients": 606656.0,
+            "optimizer": 1213312.0,
+            "parameters": 606656.0
+          },
+          "rank": 3,
+          "step_s": null,
+          "strategy": "fsdp2"
+        }
+      ],
+      "world": 4
+    }
+  },
+  "plots": {
+    "collectives": "b1cb6718386ad7da3efb84f1abd52d70a0d1831280804d599b08bb121d194125",
+    "memory": "7e6e23978480fec161c815d865a77912ecccaa43a777441b54f9547c8b670d40",
+    "parity": "65426a401b6980fd79aba7c520513c008f945e86201b11b6eec16393d1709061"
+  },
+  "protocol": {
+    "gpu_bucket": 26214400,
+    "id": "w06-measure",
+    "parity_arms": {
+      "ddp-one-bucket": {
+        "bucket_size": null,
+        "strategy": "ddp"
+      },
+      "ddp-small-buckets": {
+        "bucket_size": 262144,
+        "strategy": "ddp"
+      },
+      "fsdp2": {
+        "bucket_size": null,
+        "strategy": "fsdp2"
+      },
+      "zero1": {
+        "bucket_size": null,
+        "strategy": "zero1"
+      }
+    },
+    "parity_steps": 30,
+    "probe_steps": 10,
+    "staff_worlds": [],
+    "timing_repeats": 10,
+    "timing_warmup": 3,
+    "version": 1,
+    "worlds": [
+      2,
+      4
+    ]
+  },
+  "schema_version": 1,
+  "staff": {},
+  "staff_digests": {}
+}

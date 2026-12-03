@@ -1,0 +1,1043 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "w04-experiment-record/v3",
+  "title": "Week 4 experiment record",
+  "description": "One record for the 24-point attention comparison: the protocol every point shared, what each shape costs analytically, what each requested backend did with it, the matrix-multiplication ceiling, the compiled multi-head point, the decode steps, and the attention-sink comparison read from the course asset.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "protocol",
+    "config",
+    "config_fingerprint",
+    "environment",
+    "points",
+    "ceiling",
+    "compiled",
+    "decode",
+    "sink",
+    "plot"
+  ],
+  "$defs": {
+    "sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "nullable_number": {
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "nullable_bytes": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 0
+    }
+  },
+  "properties": {
+    "schema_version": {
+      "const": 3
+    },
+    "protocol": {
+      "description": "The protocol every point shared. Everything a record cannot vary is a constant here, and the five values that hold for a whole run — the traffic model, the two theoretical peaks, their source, and the sparsity convention — live here once rather than on all 24 rows.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "version",
+        "dtype",
+        "warmup",
+        "repeats",
+        "arms",
+        "backends",
+        "interfaces",
+        "traffic_model",
+        "sparsity_convention",
+        "flop_convention",
+        "peak_source",
+        "theoretical_peak_flops_per_s",
+        "theoretical_bandwidth_bytes_per_s",
+        "sink_window",
+        "sink_positions"
+      ],
+      "properties": {
+        "id": {
+          "const": "w04-attention"
+        },
+        "version": {
+          "const": 3
+        },
+        "dtype": {
+          "description": "The precision of the 24 measurement points, under torch.autocast. The sink perplexities are not device measurements and follow the sink model's own precision.",
+          "const": "bf16"
+        },
+        "warmup": {
+          "description": "Untimed forwards run before each point's timed region, to leave allocation, autotuning and clocks out of the measurement: compare.py's WARMUP_FORWARDS. A latency without its warm-up count is not reproducible, which is why it is recorded rather than left in the module.",
+          "const": 5
+        },
+        "repeats": {
+          "description": "Timed forwards each point averages over: compare.py's TIMED_FORWARDS. `latency_s` is the timed region divided by this, so a reader cannot check the arithmetic without it.",
+          "const": 20
+        },
+        "arms": {
+          "description": "The six kind-by-window arms, in the order they are run, recorded and plotted. Dense before windowed within each kind, which is what lets one model serve both points of a kind.",
+          "const": [
+            {
+              "name": "mha-dense",
+              "attention": "mha",
+              "n_heads": 16,
+              "n_kv_heads": 16,
+              "d_c": null,
+              "d_r": null,
+              "window": null
+            },
+            {
+              "name": "mha-window",
+              "attention": "mha",
+              "n_heads": 16,
+              "n_kv_heads": 16,
+              "d_c": null,
+              "d_r": null,
+              "window": 1024
+            },
+            {
+              "name": "gqa4-dense",
+              "attention": "mha",
+              "n_heads": 16,
+              "n_kv_heads": 4,
+              "d_c": null,
+              "d_r": null,
+              "window": null
+            },
+            {
+              "name": "gqa4-window",
+              "attention": "mha",
+              "n_heads": 16,
+              "n_kv_heads": 4,
+              "d_c": null,
+              "d_r": null,
+              "window": 1024
+            },
+            {
+              "name": "mla-dense",
+              "attention": "mla",
+              "n_heads": 16,
+              "n_kv_heads": null,
+              "d_c": 512,
+              "d_r": 64,
+              "window": null
+            },
+            {
+              "name": "mla-window",
+              "attention": "mla",
+              "n_heads": 16,
+              "n_kv_heads": null,
+              "d_c": 512,
+              "d_r": 64,
+              "window": 1024
+            }
+          ]
+        },
+        "backends": {
+          "description": "The four scaled-dot-product backends, each requested singly for every arm. Which of them refuses a shape is recorded, never asserted.",
+          "const": [
+            "MATH",
+            "EFFICIENT_ATTENTION",
+            "FLASH_ATTENTION",
+            "CUDNN_ATTENTION"
+          ]
+        },
+        "interfaces": {
+          "description": "The two interfaces the week distinguishes, recorded here and never benchmarked: FlexAttention is not an arm of this protocol; window_tradeoff.py measures it.",
+          "const": {
+            "sdpa": "backend dispatch: one kernel per call, chosen by shape, dtype and mask",
+            "flex_attention": "a programmable score-and-mask interface: the mask is a function"
+          }
+        },
+        "traffic_model": {
+          "description": "How traffic_bytes_per_token was counted: every weight crosses HBM once for the whole sequence, plus the token's own stored cache. An arithmetic intensity means nothing without this name.",
+          "const": "weights-once-plus-stored-cache"
+        },
+        "sparsity_convention": {
+          "description": "The convention the theoretical peak is quoted under. A masked square does not satisfy a sparsity convention, so the dense peak is the honest denominator.",
+          "const": "dense"
+        },
+        "peak_source": {
+          "description": "Where the two theoretical peaks came from, in the runner's own words. Never defaulted and never read from a course constant; null on a run that measured no device-relative rate.",
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1
+        },
+        "theoretical_peak_flops_per_s": {
+          "description": "The device's dense peak at the protocol's precision, the MFU denominator. Null on a CPU run, where no MFU is reported.",
+          "type": [
+            "number",
+            "null"
+          ],
+          "exclusiveMinimum": 0
+        },
+        "theoretical_bandwidth_bytes_per_s": {
+          "description": "The device's peak HBM bandwidth, the other half of the roofline ridge. Null on a CPU run.",
+          "type": [
+            "number",
+            "null"
+          ],
+          "exclusiveMinimum": 0
+        },
+        "sink_window": {
+          "description": "The window the attention-sink comparison used, read from the course asset's trace and never from an argument. Null when the asset is absent.",
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 1
+        },
+        "sink_positions": {
+          "description": "The measured sink positions the comparison retained, read from the same trace. Null when the asset is absent.",
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "flop_convention": {
+          "description": "Which FLOP count every flops_per_token carries: model FLOPs, the dense total with its attention term counted over the pairs the mask leaves valid.",
+          "const": "dense-total-with-semantic-attention"
+        }
+      }
+    },
+    "config": {
+      "description": "The resolved base configuration the arms were derived from, as saved YAML loads it. Free-form so it grows with the course configuration.",
+      "type": "object"
+    },
+    "config_fingerprint": {
+      "$ref": "#/$defs/sha256"
+    },
+    "environment": {
+      "description": "The software a reader needs to repeat the run. The hardware is per point, under `device`, because one record is produced on one device.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "torch",
+        "cuda",
+        "python",
+        "hostname"
+      ],
+      "properties": {
+        "torch": {
+          "type": "string",
+          "minLength": 1
+        },
+        "cuda": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "python": {
+          "type": "string",
+          "minLength": 1
+        },
+        "hostname": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "points": {
+      "description": "The 24 points: the six arms, each requested against all four backends, arm-major in the protocol's order.",
+      "type": "array",
+      "minItems": 24,
+      "maxItems": 24,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "arm",
+          "requested_backend",
+          "selected_backend",
+          "failure",
+          "device",
+          "batch_size",
+          "sequence_length",
+          "window",
+          "mask",
+          "n_heads",
+          "n_kv_heads",
+          "head_dim",
+          "d_c",
+          "d_r",
+          "analytic",
+          "peak_allocated_bytes",
+          "latency_s",
+          "tokens_per_s",
+          "roofline"
+        ],
+        "properties": {
+          "arm": {
+            "description": "The arm this point measured, named as `protocol.arms` names it.",
+            "type": "string",
+            "minLength": 1
+          },
+          "requested_backend": {
+            "description": "The single backend this point asked for, under sdpa_kernel.",
+            "enum": [
+              "MATH",
+              "EFFICIENT_ATTENTION",
+              "FLASH_ATTENTION",
+              "CUDNN_ATTENTION"
+            ]
+          },
+          "selected_backend": {
+            "description": "The backend that served the point, which is always the requested one — a refusal is recorded, never retried into another backend — or null when it refused.",
+            "type": [
+              "string",
+              "null"
+            ],
+            "minLength": 1
+          },
+          "failure": {
+            "description": "The refusal the backend raised, verbatim, or null when it served the point. Refusals are shape-dependent and the mask matters too, so which backend refuses is an observation this record carries.",
+            "type": [
+              "string",
+              "null"
+            ],
+            "minLength": 1
+          },
+          "reason": {
+            "description": "Why this point carries no full device measurement: the backend refused the shape, or the run had no CUDA device to measure against. Absent exactly when every number below is present.",
+            "enum": [
+              "cuda_unavailable",
+              "backend_refused"
+            ]
+          },
+          "device": {
+            "description": "The device the point ran on: torch.cuda.get_device_name(0) under CUDA, the literal \"cpu\" otherwise.",
+            "type": "string",
+            "minLength": 1
+          },
+          "batch_size": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "sequence_length": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "window": {
+            "description": "The arm's window. A windowed point is forwarded with the band as an explicit mask; null is an unbounded causal mask.",
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 1
+          },
+          "n_heads": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "n_kv_heads": {
+            "description": "Key/value heads, or null under latent attention, which has none — the configuration resolves an unset value to n_heads and the record must not imply four.",
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 1
+          },
+          "head_dim": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "d_c": {
+            "description": "Latent width, or null under multi-head and grouped-query attention.",
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 1
+          },
+          "d_r": {
+            "description": "Shared rotary-key width, or null under multi-head and grouped-query attention.",
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 2
+          },
+          "analytic": {
+            "description": "What the shape costs, counted from the configuration rather than measured, so it is present even on a refused point.",
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "stored_cache_elements",
+              "cache_bytes",
+              "semantic_attention_flops",
+              "realized_attention_flops"
+            ],
+            "properties": {
+              "stored_cache_elements": {
+                "description": "Values one token occupies in one layer's cache. Identical between the windowed and dense points of one kind: a mask without an eviction policy frees nothing.",
+                "type": "integer",
+                "minimum": 1
+              },
+              "cache_bytes": {
+                "description": "Those values in BF16: stored_cache_elements * 2.",
+                "type": "integer",
+                "minimum": 1
+              },
+              "semantic_attention_flops": {
+                "description": "The FLOPs of the query/key pairs the mask leaves valid, forward_matmul_flops(...)['semantic_attention_flops'] for the arm's configuration and window. The work the shape needs.",
+                "type": "integer",
+                "minimum": 1
+              },
+              "realized_attention_flops": {
+                "description": "The FLOPs of the full square a masked backend multiplies anyway, forward_matmul_flops(...)['realized_attention_flops'] for the arm's configuration. The work the hardware does. It differs from the semantic count even without a window, by the causal factor.",
+                "type": "integer",
+                "minimum": 1
+              }
+            }
+          },
+          "peak_allocated_bytes": {
+            "description": "torch.cuda.max_memory_allocated over the timed forwards, reset inside the synchronized scope. Null off CUDA and on a refused point.",
+            "$ref": "#/$defs/nullable_bytes"
+          },
+          "latency_s": {
+            "description": "Seconds per timed forward: the bracketed elapsed time over TIMED_FORWARDS, after the warm-up. Null on a refused point.",
+            "$ref": "#/$defs/nullable_number"
+          },
+          "tokens_per_s": {
+            "description": "Forward throughput over the timed forwards. Null on a refused point.",
+            "$ref": "#/$defs/nullable_number"
+          },
+          "roofline": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "flop_convention",
+              "flops_per_token",
+              "traffic_bytes_per_token",
+              "arithmetic_intensity_flops_per_byte",
+              "ridge_flops_per_byte",
+              "achieved_flops_per_s",
+              "achieved_bandwidth_bytes_per_s",
+              "mfu"
+            ],
+            "properties": {
+              "flop_convention": {
+                "description": "Which FLOP count flops_per_token carries: model FLOPs, whose attention term is the semantic count.",
+                "const": "dense-total-with-semantic-attention"
+              },
+              "flops_per_token": {
+                "description": "Model FLOPs per token: forward_matmul_flops(...)['total'] with its realized attention term swapped for the semantic one, over the batch's tokens.",
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "traffic_bytes_per_token": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "arithmetic_intensity_flops_per_byte": {
+                "description": "The point's arithmetic intensity, roofline(...)['arithmetic_intensity_flops_per_byte'] from its two per-token counts: its position against the device's ridge. It needs neither a measurement nor a peak, so every point carries it.",
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "ridge_flops_per_byte": {
+                "description": "The device's ridge, roofline(...)['ridge_flops_per_byte'] from the two declared peaks: the device's own position, the number the intensity is read against. Analytic like the intensity, so a refused point on a device run still carries it -- but it needs the declared peaks, so a run without them records null.",
+                "$ref": "#/$defs/nullable_number"
+              },
+              "achieved_flops_per_s": {
+                "$ref": "#/$defs/nullable_number"
+              },
+              "achieved_bandwidth_bytes_per_s": {
+                "$ref": "#/$defs/nullable_number"
+              },
+              "mfu": {
+                "description": "Model FLOPs utilization, roofline(...)['mfu'] against the matching theoretical peak. Null without a measurement or without a declared peak.",
+                "$ref": "#/$defs/nullable_number"
+              }
+            }
+          },
+          "mask": {
+            "description": "How the point's mask reached the kernel: is_causal for a dense arm, forwarded with no mask so the backend applies causality itself, explicit for a windowed arm, forwarded with the band.",
+            "enum": [
+              "is_causal",
+              "explicit"
+            ]
+          }
+        },
+        "allOf": [
+          {
+            "description": "Exactly one of a served backend or a refusal, never both and never neither.",
+            "oneOf": [
+              {
+                "properties": {
+                  "selected_backend": {
+                    "type": "string"
+                  },
+                  "failure": {
+                    "type": "null"
+                  }
+                },
+                "required": [
+                  "selected_backend",
+                  "failure"
+                ]
+              },
+              {
+                "properties": {
+                  "selected_backend": {
+                    "type": "null"
+                  },
+                  "failure": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                },
+                "required": [
+                  "selected_backend",
+                  "failure"
+                ]
+              }
+            ]
+          },
+          {
+            "description": "A point with no reason is a full device measurement: it names the backend that served it and carries every number, the allocator peak included.",
+            "if": {
+              "not": {
+                "required": [
+                  "reason"
+                ]
+              }
+            },
+            "then": {
+              "properties": {
+                "selected_backend": {
+                  "type": "string"
+                },
+                "latency_s": {
+                  "type": "number"
+                },
+                "tokens_per_s": {
+                  "type": "number"
+                },
+                "peak_allocated_bytes": {
+                  "type": "integer"
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "reason": {
+                  "const": "backend_refused"
+                }
+              },
+              "required": [
+                "reason"
+              ]
+            },
+            "then": {
+              "properties": {
+                "selected_backend": {
+                  "type": "null"
+                },
+                "latency_s": {
+                  "type": "null"
+                },
+                "tokens_per_s": {
+                  "type": "null"
+                },
+                "peak_allocated_bytes": {
+                  "type": "null"
+                },
+                "roofline": {
+                  "properties": {
+                    "achieved_flops_per_s": {
+                      "type": "null"
+                    },
+                    "achieved_bandwidth_bytes_per_s": {
+                      "type": "null"
+                    },
+                    "mfu": {
+                      "type": "null"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          {
+            "description": "A dense arm is forwarded with no mask, a windowed arm with the band.",
+            "if": {
+              "properties": {
+                "window": {
+                  "type": "null"
+                }
+              }
+            },
+            "then": {
+              "properties": {
+                "mask": {
+                  "const": "is_causal"
+                }
+              }
+            },
+            "else": {
+              "properties": {
+                "mask": {
+                  "const": "explicit"
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    "ceiling": {
+      "description": "One large square BF16 matrix multiplication: the practical ceiling the model's MFU is read against. Null rates and a reason without a CUDA device.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "size",
+        "achieved_flops_per_s",
+        "fraction_of_peak"
+      ],
+      "properties": {
+        "size": {
+          "const": 8192
+        },
+        "achieved_flops_per_s": {
+          "$ref": "#/$defs/nullable_number"
+        },
+        "fraction_of_peak": {
+          "description": "The achieved rate over the declared peak FLOP/s. Null without a measurement or without a declared peak.",
+          "$ref": "#/$defs/nullable_number"
+        },
+        "reason": {
+          "enum": [
+            "cuda_unavailable"
+          ]
+        }
+      }
+    },
+    "compiled": {
+      "description": "The multi-head dense arm on its fastest served backend once more, with the model under torch.compile, timed by measure_arm.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "arm",
+        "backend",
+        "compiler",
+        "latency_s",
+        "tokens_per_s",
+        "mfu"
+      ],
+      "properties": {
+        "arm": {
+          "const": "mha-dense"
+        },
+        "backend": {
+          "enum": [
+            "MATH",
+            "EFFICIENT_ATTENTION",
+            "FLASH_ATTENTION",
+            "CUDNN_ATTENTION"
+          ]
+        },
+        "compiler": {
+          "const": "torch.compile"
+        },
+        "latency_s": {
+          "$ref": "#/$defs/nullable_number"
+        },
+        "tokens_per_s": {
+          "$ref": "#/$defs/nullable_number"
+        },
+        "mfu": {
+          "$ref": "#/$defs/nullable_number"
+        },
+        "reason": {
+          "enum": [
+            "cuda_unavailable",
+            "backend_refused"
+          ]
+        }
+      }
+    },
+    "decode": {
+      "description": "One decode step of attention in one layer, one new query per sequence, for each form at each cache length. Analytic bytes always; times only on a CUDA device.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "batch_size",
+        "cache_lengths",
+        "points"
+      ],
+      "properties": {
+        "batch_size": {
+          "const": 8
+        },
+        "cache_lengths": {
+          "const": [
+            8192,
+            32768,
+            131072
+          ]
+        },
+        "points": {
+          "type": "array",
+          "minItems": 12,
+          "maxItems": 12,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "form",
+              "arm",
+              "batch_size",
+              "cache_length",
+              "stored_cache_elements",
+              "cache_bytes",
+              "read_bytes",
+              "latency_s",
+              "achieved_bandwidth_bytes_per_s",
+              "fraction_of_peak_bandwidth"
+            ],
+            "properties": {
+              "form": {
+                "enum": [
+                  "mha",
+                  "gqa4",
+                  "mla-absorbed",
+                  "mla-unabsorbed"
+                ]
+              },
+              "arm": {
+                "enum": [
+                  "mha-dense",
+                  "gqa4-dense",
+                  "mla-dense"
+                ]
+              },
+              "batch_size": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "cache_length": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "stored_cache_elements": {
+                "description": "stored_cache_elements(...) for the form's arm: what one token keeps in one layer.",
+                "type": "integer",
+                "minimum": 1
+              },
+              "cache_bytes": {
+                "description": "What the cache occupies: batch x cache length x stored cache elements x 2 bytes.",
+                "type": "integer",
+                "minimum": 1
+              },
+              "read_bytes": {
+                "description": "What this step, built from plain matrix multiplications, reads from the cache: the stored cache once for multi-head and grouped-query attention, and for both latent forms the stored cache plus the latent a second time.",
+                "type": "integer",
+                "minimum": 1
+              },
+              "latency_s": {
+                "$ref": "#/$defs/nullable_number"
+              },
+              "achieved_bandwidth_bytes_per_s": {
+                "$ref": "#/$defs/nullable_number"
+              },
+              "fraction_of_peak_bandwidth": {
+                "$ref": "#/$defs/nullable_number"
+              },
+              "reason": {
+                "enum": [
+                  "cuda_unavailable"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "sink": {
+      "description": "The attention-sink comparison from the course asset. Always an object, never JSON null: when the asset is absent the section keeps its shape and every value is null, so the protocol still completes and its record still validates.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "asset_id",
+        "checkpoint_sha256",
+        "slice_sha256",
+        "perplexity_window_only",
+        "perplexity_with_sinks",
+        "perplexity_full_context",
+        "random_positions",
+        "perplexity_random_positions",
+        "equal_cache_window",
+        "perplexity_equal_cache",
+        "sweep"
+      ],
+      "properties": {
+        "asset_id": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1
+        },
+        "checkpoint_sha256": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/sha256"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "slice_sha256": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/sha256"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "perplexity_window_only": {
+          "description": "Perplexity over the scored positions under the window alone.",
+          "type": [
+            "number",
+            "null"
+          ],
+          "exclusiveMinimum": 0
+        },
+        "perplexity_with_sinks": {
+          "description": "Perplexity under the same window with the trace's sink columns retained. Neither number is a threshold.",
+          "type": [
+            "number",
+            "null"
+          ],
+          "exclusiveMinimum": 0
+        },
+        "perplexity_full_context": {
+          "description": "Perplexity over the same slice with no window: the reference the two windowed numbers are read against.",
+          "type": [
+            "number",
+            "null"
+          ],
+          "exclusiveMinimum": 0
+        },
+        "reason": {
+          "description": "Why the section carries no comparison. Absent exactly when all three perplexities and the asset's identity are present.",
+          "enum": [
+            "asset_missing"
+          ]
+        },
+        "random_positions": {
+          "description": "The control's positions: as many as the trace's sink positions, drawn from the key positions that are not sinks and lie at least one window before the last scored query.",
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "perplexity_random_positions": {
+          "description": "Perplexity under the trace's window with the random positions retained in place of the sinks.",
+          "type": [
+            "number",
+            "null"
+          ],
+          "exclusiveMinimum": 0
+        },
+        "equal_cache_window": {
+          "description": "The trace's window narrowed by as many positions as there are sinks.",
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 1
+        },
+        "perplexity_equal_cache": {
+          "description": "Perplexity under the narrowed window with the sinks retained: the same cache size as the window alone.",
+          "type": [
+            "number",
+            "null"
+          ],
+          "exclusiveMinimum": 0
+        },
+        "sweep": {
+          "description": "Window-only and with-sinks perplexity at each sweep window.",
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "window",
+              "perplexity_window_only",
+              "perplexity_with_sinks"
+            ],
+            "properties": {
+              "window": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "perplexity_window_only": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "perplexity_with_sinks": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              }
+            }
+          }
+        }
+      },
+      "allOf": [
+        {
+          "description": "A section carrying a reason carries nothing else: no identity, no digests, no perplexity.",
+          "if": {
+            "required": [
+              "reason"
+            ]
+          },
+          "then": {
+            "properties": {
+              "asset_id": {
+                "type": "null"
+              },
+              "checkpoint_sha256": {
+                "type": "null"
+              },
+              "slice_sha256": {
+                "type": "null"
+              },
+              "perplexity_window_only": {
+                "type": "null"
+              },
+              "perplexity_with_sinks": {
+                "type": "null"
+              },
+              "perplexity_full_context": {
+                "type": "null"
+              },
+              "random_positions": {
+                "type": "null"
+              },
+              "perplexity_random_positions": {
+                "type": "null"
+              },
+              "equal_cache_window": {
+                "type": "null"
+              },
+              "perplexity_equal_cache": {
+                "type": "null"
+              },
+              "sweep": {
+                "type": "null"
+              }
+            }
+          }
+        },
+        {
+          "description": "A section with no reason is the comparison itself: the asset it read, both digests, and all three perplexities.",
+          "if": {
+            "not": {
+              "required": [
+                "reason"
+              ]
+            }
+          },
+          "then": {
+            "properties": {
+              "asset_id": {
+                "type": "string"
+              },
+              "checkpoint_sha256": {
+                "$ref": "#/$defs/sha256"
+              },
+              "slice_sha256": {
+                "$ref": "#/$defs/sha256"
+              },
+              "perplexity_window_only": {
+                "type": "number"
+              },
+              "perplexity_with_sinks": {
+                "type": "number"
+              },
+              "perplexity_full_context": {
+                "type": "number"
+              },
+              "random_positions": {
+                "type": "array"
+              },
+              "perplexity_random_positions": {
+                "type": "number"
+              },
+              "equal_cache_window": {
+                "type": "integer"
+              },
+              "perplexity_equal_cache": {
+                "type": "number"
+              },
+              "sweep": {
+                "type": "array"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "plot": {
+      "description": "The written plot and the two panel groups the record keeps apart: what the model does, and what it costs.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "path",
+        "sha256",
+        "groups"
+      ],
+      "properties": {
+        "path": {
+          "type": "string",
+          "minLength": 1
+        },
+        "sha256": {
+          "$ref": "#/$defs/sha256"
+        },
+        "groups": {
+          "const": {
+            "semantic results": [
+              "sink perplexity by window",
+              "semantic against realized FLOPs"
+            ],
+            "resource measurements": [
+              "stored cache elements",
+              "peak allocated bytes",
+              "prefill MFU",
+              "decode step latency"
+            ]
+          }
+        }
+      }
+    }
+  }
+}

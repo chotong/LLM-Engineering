@@ -1,0 +1,397 @@
+{
+  "analytic": {
+    "forward_flops": {
+      "attention": 68719476736,
+      "mlp": 103079215104,
+      "projections": 68719476736,
+      "total": 515396075520,
+      "vocab": 274877906944
+    },
+    "memory_buckets": [
+      {
+        "assumptions": {
+          "b_act": 4,
+          "b_attn": 4,
+          "b_grad": 4,
+          "b_logits": 4,
+          "b_param": 4,
+          "kappa": 4,
+          "master_weights": 0,
+          "n_attn": 2
+        },
+        "batch_size": 8,
+        "buckets": {
+          "activations": 67108864,
+          "adam_moments": 54538240,
+          "attention": 67108864,
+          "gradients": 27269120,
+          "logits": 268435456,
+          "master_weights": 0,
+          "parameters": 27269120,
+          "total": 511729664
+        },
+        "dtype": "fp32"
+      },
+      {
+        "assumptions": {
+          "b_act": 2,
+          "b_attn": 2,
+          "b_grad": 4,
+          "b_logits": 2,
+          "b_param": 4,
+          "kappa": 4,
+          "master_weights": 0,
+          "n_attn": 2
+        },
+        "batch_size": 8,
+        "buckets": {
+          "activations": 33554432,
+          "adam_moments": 54538240,
+          "attention": 33554432,
+          "gradients": 27269120,
+          "logits": 134217728,
+          "master_weights": 0,
+          "parameters": 27269120,
+          "total": 310403072
+        },
+        "dtype": "bf16"
+      },
+      {
+        "assumptions": {
+          "b_act": 4,
+          "b_attn": 4,
+          "b_grad": 4,
+          "b_logits": 4,
+          "b_param": 4,
+          "kappa": 4,
+          "master_weights": 0,
+          "n_attn": 2
+        },
+        "batch_size": 16,
+        "buckets": {
+          "activations": 134217728,
+          "adam_moments": 54538240,
+          "attention": 134217728,
+          "gradients": 27269120,
+          "logits": 536870912,
+          "master_weights": 0,
+          "parameters": 27269120,
+          "total": 914382848
+        },
+        "dtype": "fp32"
+      },
+      {
+        "assumptions": {
+          "b_act": 2,
+          "b_attn": 2,
+          "b_grad": 4,
+          "b_logits": 2,
+          "b_param": 4,
+          "kappa": 4,
+          "master_weights": 0,
+          "n_attn": 2
+        },
+        "batch_size": 16,
+        "buckets": {
+          "activations": 67108864,
+          "adam_moments": 54538240,
+          "attention": 67108864,
+          "gradients": 27269120,
+          "logits": 268435456,
+          "master_weights": 0,
+          "parameters": 27269120,
+          "total": 511729664
+        },
+        "dtype": "bf16"
+      },
+      {
+        "assumptions": {
+          "b_act": 4,
+          "b_attn": 4,
+          "b_grad": 4,
+          "b_logits": 4,
+          "b_param": 4,
+          "kappa": 4,
+          "master_weights": 0,
+          "n_attn": 2
+        },
+        "batch_size": 32,
+        "buckets": {
+          "activations": 268435456,
+          "adam_moments": 54538240,
+          "attention": 268435456,
+          "gradients": 27269120,
+          "logits": 1073741824,
+          "master_weights": 0,
+          "parameters": 27269120,
+          "total": 1719689216
+        },
+        "dtype": "fp32"
+      },
+      {
+        "assumptions": {
+          "b_act": 2,
+          "b_attn": 2,
+          "b_grad": 4,
+          "b_logits": 2,
+          "b_param": 4,
+          "kappa": 4,
+          "master_weights": 0,
+          "n_attn": 2
+        },
+        "batch_size": 32,
+        "buckets": {
+          "activations": 134217728,
+          "adam_moments": 54538240,
+          "attention": 134217728,
+          "gradients": 27269120,
+          "logits": 536870912,
+          "master_weights": 0,
+          "parameters": 27269120,
+          "total": 914382848
+        },
+        "dtype": "bf16"
+      },
+      {
+        "assumptions": {
+          "b_act": 4,
+          "b_attn": 4,
+          "b_grad": 4,
+          "b_logits": 4,
+          "b_param": 4,
+          "kappa": 4,
+          "master_weights": 0,
+          "n_attn": 2
+        },
+        "batch_size": 64,
+        "buckets": {
+          "activations": 536870912,
+          "adam_moments": 54538240,
+          "attention": 536870912,
+          "gradients": 27269120,
+          "logits": 2147483648,
+          "master_weights": 0,
+          "parameters": 27269120,
+          "total": 3330301952
+        },
+        "dtype": "fp32"
+      },
+      {
+        "assumptions": {
+          "b_act": 2,
+          "b_attn": 2,
+          "b_grad": 4,
+          "b_logits": 2,
+          "b_param": 4,
+          "kappa": 4,
+          "master_weights": 0,
+          "n_attn": 2
+        },
+        "batch_size": 64,
+        "buckets": {
+          "activations": 268435456,
+          "adam_moments": 54538240,
+          "attention": 268435456,
+          "gradients": 27269120,
+          "logits": 1073741824,
+          "master_weights": 0,
+          "parameters": 27269120,
+          "total": 1719689216
+        },
+        "dtype": "bf16"
+      }
+    ],
+    "parameters": {
+      "measured": 6817280,
+      "tied": 6817280,
+      "untied": 11011584
+    },
+    "six_nt": {
+      "label": "coarse",
+      "per_step": 1340331786240,
+      "total": 5575780230758400
+    }
+  },
+  "arms": [
+    {
+      "batch_size": 8,
+      "dtype": "fp32",
+      "loss_mean": 7.857833480834961,
+      "peak_allocated_bytes": 1608843776,
+      "peak_reserved_bytes": 2313158656,
+      "status": "measured",
+      "tokens_per_s": 1826070.9749550382
+    },
+    {
+      "batch_size": 8,
+      "dtype": "bf16",
+      "loss_mean": 7.857790946960449,
+      "peak_allocated_bytes": 1279132672,
+      "peak_reserved_bytes": 2315255808,
+      "status": "measured",
+      "tokens_per_s": 2043224.9328791643
+    },
+    {
+      "batch_size": 16,
+      "dtype": "fp32",
+      "loss_mean": 7.789480113983155,
+      "peak_allocated_bytes": 3035988480,
+      "peak_reserved_bytes": 3388997632,
+      "status": "measured",
+      "tokens_per_s": 1867554.7368870669
+    },
+    {
+      "batch_size": 16,
+      "dtype": "bf16",
+      "loss_mean": 7.789407539367676,
+      "peak_allocated_bytes": 2361885696,
+      "peak_reserved_bytes": 3391094784,
+      "status": "measured",
+      "tokens_per_s": 2346976.393444565
+    },
+    {
+      "batch_size": 32,
+      "dtype": "fp32",
+      "loss_mean": 7.778860998153687,
+      "peak_allocated_bytes": 5890277888,
+      "peak_reserved_bytes": 6612320256,
+      "status": "measured",
+      "tokens_per_s": 1978066.8792760097
+    },
+    {
+      "batch_size": 32,
+      "dtype": "bf16",
+      "loss_mean": 7.778814077377319,
+      "peak_allocated_bytes": 4528440320,
+      "peak_reserved_bytes": 6614417408,
+      "status": "measured",
+      "tokens_per_s": 2427303.472186122
+    },
+    {
+      "batch_size": 64,
+      "dtype": "fp32",
+      "loss_mean": 7.7495416641235355,
+      "peak_allocated_bytes": 11598856704,
+      "peak_reserved_bytes": 15208546304,
+      "status": "measured",
+      "tokens_per_s": 1932641.048388772
+    },
+    {
+      "batch_size": 64,
+      "dtype": "bf16",
+      "loss_mean": 7.749494218826294,
+      "peak_allocated_bytes": 8861549568,
+      "peak_reserved_bytes": 15210643456,
+      "status": "measured",
+      "tokens_per_s": 2513438.0302737756
+    }
+  ],
+  "config": {
+    "data": {
+      "chat_template": null,
+      "num_workers": 4,
+      "sequence_length": 1024,
+      "tokenizer_name": "PleIAs/Monad",
+      "tokenizer_revision": "d8fce6b01ee5c5575bf00a74f6e6463ab5796112",
+      "tokens_path": "assets/synth_monad_v1.npy"
+    },
+    "model": {
+      "d_ff": 1536,
+      "d_model": 512,
+      "max_context_length": 1024,
+      "n_heads": 1,
+      "n_kv_heads": 1,
+      "n_layers": 1,
+      "norm_eps": 1e-05,
+      "pos_encoding": "sinusoidal",
+      "rope_theta": 10000.0,
+      "tie_embeddings": true,
+      "vocab_size": 8192
+    },
+    "optimizer": {
+      "lr": 0.0003,
+      "weight_decay": 0.1
+    },
+    "rng": {
+      "deterministic": false,
+      "seed": 42
+    },
+    "run_name": "week-02-one-block",
+    "schedule": {
+      "warmup_steps": 416
+    },
+    "training": {
+      "log_interval": 10,
+      "max_steps": 4160,
+      "microbatch_size_per_rank": 32
+    }
+  },
+  "config_fingerprint": "b1e201e612ee7cd8e14baf86244214afc5fa57139c7a9b71e2a1b8b949d232eb",
+  "data": {
+    "tokens_path": "assets/synth_monad_v1.npy",
+    "tokens_sha256": "f97d0a4c6124bfe353ac7b8ea94ef89678056a5e23c05c808c572943166a3201"
+  },
+  "environment": {
+    "cuda": "13.3",
+    "device_name": "NVIDIA H100",
+    "hostname": "uc3n105.localdomain",
+    "python": "3.12.3",
+    "torch": "2.13.0a0+9186a08b2c.nv26.07"
+  },
+  "fallback": {
+    "used": false
+  },
+  "gaps": {
+    "flops": {
+      "analytic": 515396075520,
+      "explanation": "The analytic figure is one forward pass of matmuls only, while the profiler total covers three passes and counts only the operators PyTorch supplies a FLOP formula for, so softmax, RMSNorm, GELU, and every elementwise operation contribute to neither number.",
+      "profiler": 1546591179264
+    },
+    "memory": {
+      "allocated": 5890277888,
+      "analytic_bytes": 1719689216,
+      "explanation": "The analytic buckets exclude allocator overhead, fragmentation, backend workspaces, and non-PyTorch allocations, and they model saved activations with the single coefficient kappa=4; the reserved peak additionally holds cached blocks the allocator never returned to the driver.",
+      "reserved": 6612320256
+    }
+  },
+  "plot": {
+    "path": "batch_dtype_sweep.png",
+    "sha256": "bb962dd86ad594ab916db3183f8b0472ad8f002974e1025ca02bf3c2645f178d"
+  },
+  "profiler": {
+    "by_op": {
+      "aten::add": 251953152,
+      "aten::bmm": 206158430208,
+      "aten::mm": 1340029796352,
+      "aten::mul": 150999552
+    },
+    "flops_total": 1546591179264
+  },
+  "protocol": {
+    "batch_sizes": [
+      8,
+      16,
+      32,
+      64
+    ],
+    "dtypes": [
+      "fp32",
+      "bf16"
+    ],
+    "id": "w02-measure",
+    "profiler_forward_passes": 3,
+    "sequence_length": 1024,
+    "timed_steps": 10,
+    "version": 1,
+    "warmup_steps": 5,
+    "window_start": 0,
+    "windows": 1600
+  },
+  "schema_version": 1,
+  "training_run": {
+    "final_loss": 5.908839225769043,
+    "metrics_jsonl_sha256": "90129a301facf2f8e4035099b4491e18dd8e9d3b06526328654ee2a844c8e197",
+    "steps": 4160,
+    "wall_clock_s": 73.91701338099665
+  }
+}

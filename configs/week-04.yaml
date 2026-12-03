@@ -1,0 +1,38 @@
+run_name: week-04-compare
+model:
+  d_model: 2048
+  n_heads: 16
+  n_kv_heads: null
+  n_layers: 8
+  vocab_size: 8192
+  d_ff: 6144
+  max_context_length: 4096
+  norm_eps: 0.00001
+  tie_embeddings: true
+  pos_encoding: rope
+  rope_theta: 10000.0
+  attention: mha
+  d_c: null
+  d_r: null
+  sliding_window: null
+data:
+  tokenizer_name: PleIAs/Monad
+  tokenizer_revision: d8fce6b01ee5c5575bf00a74f6e6463ab5796112
+  tokens_path: assets/synth_monad_v1.npy
+  chat_template: null
+  sequence_length: 4096
+  num_workers: 0
+training:
+  # Week 4 trains nothing: these are the smallest values ExperimentConfig accepts, present
+  # because the section is required, not because a step is ever taken.
+  microbatch_size_per_rank: 4
+  max_steps: 1
+  log_interval: 1
+optimizer:
+  lr: 0.0003
+  weight_decay: 0.1
+schedule:
+  warmup_steps: 1
+rng:
+  seed: 42
+  deterministic: false

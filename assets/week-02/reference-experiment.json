@@ -1,0 +1,399 @@
+{
+  "analytic": {
+    "forward_flops": {
+      "attention": 68719476736,
+      "mlp": 103079215104,
+      "projections": 68719476736,
+      "total": 515396075520,
+      "vocab": 274877906944
+    },
+    "memory_buckets": [
+      {
+        "assumptions": {
+          "b_act": 4,
+          "b_attn": 4,
+          "b_grad": 4,
+          "b_logits": 4,
+          "b_param": 4,
+          "kappa": 4,
+          "master_weights": 0,
+          "n_attn": 2
+        },
+        "batch_size": 8,
+        "buckets": {
+          "activations": 67108864,
+          "adam_moments": 54538240,
+          "attention": 67108864,
+          "gradients": 27269120,
+          "logits": 268435456,
+          "master_weights": 0,
+          "parameters": 27269120,
+          "total": 511729664
+        },
+        "dtype": "fp32"
+      },
+      {
+        "assumptions": {
+          "b_act": 2,
+          "b_attn": 2,
+          "b_grad": 4,
+          "b_logits": 2,
+          "b_param": 4,
+          "kappa": 4,
+          "master_weights": 0,
+          "n_attn": 2
+        },
+        "batch_size": 8,
+        "buckets": {
+          "activations": 33554432,
+          "adam_moments": 54538240,
+          "attention": 33554432,
+          "gradients": 27269120,
+          "logits": 134217728,
+          "master_weights": 0,
+          "parameters": 27269120,
+          "total": 310403072
+        },
+        "dtype": "bf16"
+      },
+      {
+        "assumptions": {
+          "b_act": 4,
+          "b_attn": 4,
+          "b_grad": 4,
+          "b_logits": 4,
+          "b_param": 4,
+          "kappa": 4,
+          "master_weights": 0,
+          "n_attn": 2
+        },
+        "batch_size": 16,
+        "buckets": {
+          "activations": 134217728,
+          "adam_moments": 54538240,
+          "attention": 134217728,
+          "gradients": 27269120,
+          "logits": 536870912,
+          "master_weights": 0,
+          "parameters": 27269120,
+          "total": 914382848
+        },
+        "dtype": "fp32"
+      },
+      {
+        "assumptions": {
+          "b_act": 2,
+          "b_attn": 2,
+          "b_grad": 4,
+          "b_logits": 2,
+          "b_param": 4,
+          "kappa": 4,
+          "master_weights": 0,
+          "n_attn": 2
+        },
+        "batch_size": 16,
+        "buckets": {
+          "activations": 67108864,
+          "adam_moments": 54538240,
+          "attention": 67108864,
+          "gradients": 27269120,
+          "logits": 268435456,
+          "master_weights": 0,
+          "parameters": 27269120,
+          "total": 511729664
+        },
+        "dtype": "bf16"
+      },
+      {
+        "assumptions": {
+          "b_act": 4,
+          "b_attn": 4,
+          "b_grad": 4,
+          "b_logits": 4,
+          "b_param": 4,
+          "kappa": 4,
+          "master_weights": 0,
+          "n_attn": 2
+        },
+        "batch_size": 32,
+        "buckets": {
+          "activations": 268435456,
+          "adam_moments": 54538240,
+          "attention": 268435456,
+          "gradients": 27269120,
+          "logits": 1073741824,
+          "master_weights": 0,
+          "parameters": 27269120,
+          "total": 1719689216
+        },
+        "dtype": "fp32"
+      },
+      {
+        "assumptions": {
+          "b_act": 2,
+          "b_attn": 2,
+          "b_grad": 4,
+          "b_logits": 2,
+          "b_param": 4,
+          "kappa": 4,
+          "master_weights": 0,
+          "n_attn": 2
+        },
+        "batch_size": 32,
+        "buckets": {
+          "activations": 134217728,
+          "adam_moments": 54538240,
+          "attention": 134217728,
+          "gradients": 27269120,
+          "logits": 536870912,
+          "master_weights": 0,
+          "parameters": 27269120,
+          "total": 914382848
+        },
+        "dtype": "bf16"
+      },
+      {
+        "assumptions": {
+          "b_act": 4,
+          "b_attn": 4,
+          "b_grad": 4,
+          "b_logits": 4,
+          "b_param": 4,
+          "kappa": 4,
+          "master_weights": 0,
+          "n_attn": 2
+        },
+        "batch_size": 64,
+        "buckets": {
+          "activations": 536870912,
+          "adam_moments": 54538240,
+          "attention": 536870912,
+          "gradients": 27269120,
+          "logits": 2147483648,
+          "master_weights": 0,
+          "parameters": 27269120,
+          "total": 3330301952
+        },
+        "dtype": "fp32"
+      },
+      {
+        "assumptions": {
+          "b_act": 2,
+          "b_attn": 2,
+          "b_grad": 4,
+          "b_logits": 2,
+          "b_param": 4,
+          "kappa": 4,
+          "master_weights": 0,
+          "n_attn": 2
+        },
+        "batch_size": 64,
+        "buckets": {
+          "activations": 268435456,
+          "adam_moments": 54538240,
+          "attention": 268435456,
+          "gradients": 27269120,
+          "logits": 1073741824,
+          "master_weights": 0,
+          "parameters": 27269120,
+          "total": 1719689216
+        },
+        "dtype": "bf16"
+      }
+    ],
+    "parameters": {
+      "measured": 6817280,
+      "tied": 6817280,
+      "untied": 11011584
+    },
+    "six_nt": {
+      "label": "coarse",
+      "per_step": 1340331786240,
+      "total": 5575780230758400
+    }
+  },
+  "arms": [
+    {
+      "batch_size": 8,
+      "dtype": "fp32",
+      "loss_mean": 7.857822322845459,
+      "peak_allocated_bytes": 1575322112,
+      "peak_reserved_bytes": 2044723200,
+      "status": "measured",
+      "tokens_per_s": 705128.8577260573
+    },
+    {
+      "batch_size": 8,
+      "dtype": "bf16",
+      "loss_mean": 7.857762336730957,
+      "peak_allocated_bytes": 1228309504,
+      "peak_reserved_bytes": 2046820352,
+      "status": "measured",
+      "tokens_per_s": 1422076.0152959018
+    },
+    {
+      "batch_size": 16,
+      "dtype": "fp32",
+      "loss_mean": 7.789466142654419,
+      "peak_allocated_bytes": 2967896576,
+      "peak_reserved_bytes": 3120562176,
+      "status": "measured",
+      "tokens_per_s": 726456.260549124
+    },
+    {
+      "batch_size": 16,
+      "dtype": "bf16",
+      "loss_mean": 7.789420509338379,
+      "peak_allocated_bytes": 2261287936,
+      "peak_reserved_bytes": 3122659328,
+      "status": "measured",
+      "tokens_per_s": 1700672.8563288369
+    },
+    {
+      "batch_size": 32,
+      "dtype": "fp32",
+      "loss_mean": 7.778841018676758,
+      "peak_allocated_bytes": 5755142656,
+      "peak_reserved_bytes": 6343884800,
+      "status": "measured",
+      "tokens_per_s": 740702.9409372933
+    },
+    {
+      "batch_size": 32,
+      "dtype": "bf16",
+      "loss_mean": 7.778827571868897,
+      "peak_allocated_bytes": 4327244800,
+      "peak_reserved_bytes": 6345981952,
+      "status": "measured",
+      "tokens_per_s": 1959602.3830271836
+    },
+    {
+      "batch_size": 64,
+      "dtype": "fp32",
+      "loss_mean": 7.749524641036987,
+      "peak_allocated_bytes": 11329634816,
+      "peak_reserved_bytes": 14940110848,
+      "status": "measured",
+      "tokens_per_s": 725553.5666090496
+    },
+    {
+      "batch_size": 64,
+      "dtype": "bf16",
+      "loss_mean": 7.749511289596557,
+      "peak_allocated_bytes": 8459158528,
+      "peak_reserved_bytes": 14942208000,
+      "status": "measured",
+      "tokens_per_s": 2178411.6133076125
+    }
+  ],
+  "config": {
+    "data": {
+      "chat_template": null,
+      "num_workers": 4,
+      "sequence_length": 1024,
+      "tokenizer_name": "PleIAs/Monad",
+      "tokenizer_revision": "d8fce6b01ee5c5575bf00a74f6e6463ab5796112",
+      "tokens_path": "assets/synth_monad_v1.npy"
+    },
+    "model": {
+      "architecture_recipe_revision": "92d63d4e8bb4df75c3b71618f31ddde2378b2bcd",
+      "attention": "mha",
+      "d_c": null,
+      "d_ff": 1536,
+      "d_model": 512,
+      "d_r": null,
+      "max_context_length": 1024,
+      "n_heads": 1,
+      "n_kv_heads": 1,
+      "n_layers": 1,
+      "norm_eps": 1e-05,
+      "pos_encoding": "sinusoidal",
+      "rope_theta": 10000.0,
+      "sliding_window": null,
+      "tie_embeddings": true,
+      "vocab_size": 8192
+    },
+    "optimizer": {
+      "lr": 0.0003,
+      "weight_decay": 0.1
+    },
+    "rng": {
+      "deterministic": false,
+      "seed": 42
+    },
+    "run_name": "week-02-one-block",
+    "schedule": {
+      "warmup_steps": 416
+    },
+    "training": {
+      "log_interval": 10,
+      "max_steps": 4160,
+      "microbatch_size_per_rank": 32
+    }
+  },
+  "config_fingerprint": "e468a232ba20ca6fedd999a7b148ef397f1621372b563e2f11ff63ea4dcc3602",
+  "data": {
+    "tokens_path": "assets/synth_monad_v1.npy",
+    "tokens_sha256": "f97d0a4c6124bfe353ac7b8ea94ef89678056a5e23c05c808c572943166a3201"
+  },
+  "environment": {
+    "cuda": "13.0",
+    "device_name": "NVIDIA H100",
+    "hostname": "uc3n105.localdomain",
+    "python": "3.12.3",
+    "torch": "2.13.0+cu130"
+  },
+  "fallback": {
+    "used": false
+  },
+  "gaps": {
+    "flops": {
+      "analytic": 515396075520,
+      "profiler": 1340332085760
+    },
+    "memory": {
+      "allocated": 5755142656,
+      "analytic_bytes": 1719689216,
+      "reserved": 6343884800
+    }
+  },
+  "plot": {
+    "path": "batch_dtype_sweep.png",
+    "sha256": "fa00a3cfba937aae24c825a415f23fc7a988cf2df18b229eeff6853cb04f8da4"
+  },
+  "profiler": {
+    "by_op": {
+      "aten::add": 151289856,
+      "aten::mm": 1340029796352,
+      "aten::mul": 150999552
+    },
+    "flops_total": 1340332085760
+  },
+  "protocol": {
+    "batch_sizes": [
+      8,
+      16,
+      32,
+      64
+    ],
+    "dtypes": [
+      "fp32",
+      "bf16"
+    ],
+    "id": "w02-measure",
+    "profiler_forward_passes": 3,
+    "sequence_length": 1024,
+    "timed_steps": 10,
+    "version": 1,
+    "warmup_steps": 5,
+    "window_start": 0,
+    "windows": 1600
+  },
+  "schema_version": 1,
+  "training_run": {
+    "final_loss": 5.957645416259766,
+    "metrics_jsonl_sha256": "2e508264fd06336cbce41415015e049b34d699f090b8f23d6a8d88239b4f9009",
+    "steps": 4160,
+    "wall_clock_s": 196.11771241109818
+  }
+}

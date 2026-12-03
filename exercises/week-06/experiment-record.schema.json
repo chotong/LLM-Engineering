@@ -1,0 +1,268 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "w06-experiment-record/v1",
+  "title": "Week 6 experiment record",
+  "description": "One record for the Week 6 measurements: the collectives timed on your CPU ranks under gloo, and on the staff GPUs under NCCL where their runs ship, the parity of DDP, ZeRO-1 and FSDP2 against one process, the bytes each rank holds beside the prediction, and your three conclusions. compare.py assembles it from the run summaries and writes it through the harness.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "protocol", "own", "staff", "staff_digests", "conclusions", "plots"],
+  "$defs": {
+    "sha256": {
+      "description": "A SHA-256 digest: 64 lowercase hexadecimal characters.",
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "conclusion": {
+      "description": "Your answer to one write-up question, drawn from your own numbers and plots.",
+      "type": "string",
+      "minLength": 1,
+      "pattern": "\\S"
+    },
+    "seconds": {"description": "Seconds per call: the slowest rank's median.", "type": "number", "exclusiveMinimum": 0},
+    "rate": {"description": "Bytes per second.", "type": "number", "exclusiveMinimum": 0},
+    "bytes": {"description": "A number of bytes. A predicted share may be fractional.", "type": "number", "minimum": 0},
+    "environment": {
+      "description": "The software and the machine a run measured on.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["python", "torch", "cuda", "device_name", "hostname"],
+      "properties": {
+        "python": {"description": "The Python version.", "type": "string"},
+        "torch": {"description": "The PyTorch version.", "type": "string"},
+        "cuda": {"description": "The CUDA version PyTorch was built against, or null on a CPU run.", "type": ["string", "null"]},
+        "device_name": {"description": "The GPU's name, or null on a CPU run.", "type": ["string", "null"]},
+        "hostname": {"description": "The machine the run measured on.", "type": "string"}
+      }
+    },
+    "collective_row": {
+      "description": "One message size of the sweep: the three collectives timed on fp32 tensors, the identity check, and the bus bandwidth your bus_bandwidth computed from the times.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["bytes", "all_reduce_s", "reduce_scatter_s", "all_gather_s", "identity_max_abs_diff", "bus_bandwidth", "halves_bus_bandwidth"],
+      "properties": {
+        "bytes": {"description": "The whole tensor in bytes: the all-reduce's input, the reduce-scatter's input, the all-gather's output.", "type": "integer", "minimum": 1},
+        "all_reduce_s": {"description": "Seconds per all-reduce of the whole tensor.", "$ref": "#/$defs/seconds"},
+        "reduce_scatter_s": {"description": "Seconds per reduce-scatter of the whole tensor into one shard per rank.", "$ref": "#/$defs/seconds"},
+        "all_gather_s": {"description": "Seconds per all-gather of one shard per rank into the whole tensor.", "$ref": "#/$defs/seconds"},
+        "identity_max_abs_diff": {"description": "The largest absolute difference between an all-reduce and a reduce-scatter followed by an all-gather of the same input, over every rank. Near zero when the identity holds.", "type": "number", "minimum": 0},
+        "bus_bandwidth": {
+          "description": "Each collective's bus bandwidth: the bytes each rank's link carried, per second.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["all_reduce", "reduce_scatter", "all_gather"],
+          "properties": {
+            "all_reduce": {"description": "The all-reduce's bus bandwidth.", "$ref": "#/$defs/rate"},
+            "reduce_scatter": {"description": "The reduce-scatter's bus bandwidth.", "$ref": "#/$defs/rate"},
+            "all_gather": {"description": "The all-gather's bus bandwidth.", "$ref": "#/$defs/rate"}
+          }
+        },
+        "halves_bus_bandwidth": {"description": "The reduce-scatter's and the all-gather's summed time, priced as one all-reduce of the same tensor. Where it equals the all-reduce's, the two halves cost what the all-reduce costs.", "$ref": "#/$defs/rate"}
+      }
+    },
+    "collectives": {
+      "description": "The sweep, smallest message first. Empty on one GPU, which has no one to talk to.",
+      "type": "array",
+      "items": {"$ref": "#/$defs/collective_row"}
+    },
+    "loss_curve": {
+      "description": "The training loss at every completed step.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["step", "loss"],
+      "properties": {
+        "step": {"description": "The optimizer steps, from 1.", "type": "array", "items": {"type": "integer", "minimum": 1}, "minItems": 1},
+        "loss": {"description": "The loss of the whole global batch at each step. A value that was not finite is null.", "type": "array", "items": {"type": ["number", "null"]}, "minItems": 1}
+      }
+    },
+    "parity_arm": {
+      "description": "One strategy trained on N ranks: its losses, and how far its final weights ended from the reference's.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["step", "loss", "max_abs_param_diff"],
+      "properties": {
+        "step": {"$ref": "#/$defs/loss_curve/properties/step"},
+        "loss": {"$ref": "#/$defs/loss_curve/properties/loss"},
+        "max_abs_param_diff": {"description": "The largest absolute difference between this arm's final weights and the reference's, over every parameter.", "type": "number", "minimum": 0}
+      }
+    },
+    "probe": {
+      "description": "What one rank kept under one strategy after the first optimizer step, with the prediction your predicted_state_bytes made for it.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["strategy", "rank", "parameters", "held", "memory", "step_s", "predicted"],
+      "properties": {
+        "strategy": {"description": "How the model was wrapped: none is one device.", "enum": ["none", "ddp", "zero1", "fsdp2"]},
+        "rank": {"description": "The rank this probe ran on.", "type": "integer", "minimum": 0},
+        "parameters": {"description": "The model's parameter count, the whole model and not this rank's share.", "type": "integer", "minimum": 1},
+        "held": {
+          "description": "The bytes this rank holds after the first step, on any device. A sharded tensor counts its local part.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["parameters", "gradients", "optimizer"],
+          "properties": {
+            "parameters": {"description": "Bytes of the model's parameters on this rank.", "type": "integer", "minimum": 0},
+            "gradients": {"description": "Bytes of those parameters' gradients on this rank.", "type": "integer", "minimum": 0},
+            "optimizer": {"description": "Bytes of the tensors in the optimizer's state on this rank.", "type": "integer", "minimum": 0}
+          }
+        },
+        "memory": {
+          "description": "On a GPU, the bytes allocated at each phase of the first step and the peak, each above the baseline. Null on CPU.",
+          "type": ["object", "null"],
+          "additionalProperties": false,
+          "required": ["baseline", "after_setup", "after_backward", "after_step", "peak"],
+          "properties": {
+            "baseline": {"description": "Allocated before the probe built its model: what earlier work in the same process still holds. Every other value here is counted above it.", "$ref": "#/$defs/bytes"},
+            "after_setup": {"description": "Allocated once the model is wrapped and the optimizer built.", "$ref": "#/$defs/bytes"},
+            "after_backward": {"description": "Allocated after the first backward pass and the strategy's synchronization.", "$ref": "#/$defs/bytes"},
+            "after_step": {"description": "Allocated after the first optimizer step, which creates the optimizer state.", "$ref": "#/$defs/bytes"},
+            "peak": {"description": "The most ever allocated during the probe.", "$ref": "#/$defs/bytes"}
+          }
+        },
+        "step_s": {"description": "On a GPU, the median seconds of a training step from the third step on. Null on CPU.", "type": ["number", "null"], "exclusiveMinimum": 0},
+        "predicted": {
+          "description": "The per-rank bytes predicted_state_bytes gave for this strategy, model and world size.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["parameters", "gradients", "optimizer"],
+          "properties": {
+            "parameters": {"description": "Predicted bytes of parameters on this rank.", "$ref": "#/$defs/bytes"},
+            "gradients": {"description": "Predicted bytes of gradients on this rank.", "$ref": "#/$defs/bytes"},
+            "optimizer": {"description": "Predicted bytes of optimizer state on this rank.", "$ref": "#/$defs/bytes"}
+          }
+        }
+      }
+    },
+    "cpu_run": {
+      "description": "One of your CPU runs on N ranks under gloo.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["environment", "world", "collectives", "parity", "probe"],
+      "properties": {
+        "environment": {"$ref": "#/$defs/environment"},
+        "world": {"description": "The number of ranks.", "type": "integer", "minimum": 2},
+        "collectives": {"$ref": "#/$defs/collectives"},
+        "parity": {
+          "description": "The debug model trained under each strategy on N ranks, beside one process that trained the same global batch alone.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["reference", "ddp-one-bucket", "ddp-small-buckets", "zero1", "fsdp2"],
+          "properties": {
+            "reference": {"description": "One process, with N times the per-rank batch.", "$ref": "#/$defs/loss_curve"},
+            "ddp-one-bucket": {"description": "Your DDP with every gradient in one bucket.", "$ref": "#/$defs/parity_arm"},
+            "ddp-small-buckets": {"description": "Your DDP with 256 KiB buckets, so one all-reduce per bucket.", "$ref": "#/$defs/parity_arm"},
+            "zero1": {"description": "Your ZeRO-1 optimizer.", "$ref": "#/$defs/parity_arm"},
+            "fsdp2": {"description": "PyTorch's FSDP2, sharding each block.", "$ref": "#/$defs/parity_arm"}
+          }
+        },
+        "probe": {
+          "description": "One entry per strategy and rank. On CPU the bytes held are counted, not memory or time.",
+          "type": "array",
+          "minItems": 1,
+          "items": {"$ref": "#/$defs/probe", "properties": {"memory": {"type": "null"}, "step_s": {"type": "null"}}}
+        }
+      }
+    },
+    "gpu_run": {
+      "description": "One staff run on N GPUs under NCCL.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["environment", "world", "collectives", "probe", "topology"],
+      "properties": {
+        "environment": {"$ref": "#/$defs/environment"},
+        "world": {"description": "The number of GPUs.", "type": "integer", "minimum": 1},
+        "collectives": {"$ref": "#/$defs/collectives"},
+        "probe": {
+          "description": "One entry per strategy and rank, on the staff memory model.",
+          "type": "array",
+          "minItems": 1,
+          "items": {"$ref": "#/$defs/probe", "properties": {"memory": {"type": "object"}, "step_s": {"type": "number"}}}
+        },
+        "topology": {"description": "The output of nvidia-smi topo -m: how the GPUs connect. Null if it could not run.", "type": ["string", "null"]}
+      }
+    }
+  },
+  "properties": {
+    "schema_version": {"description": "The version of this schema.", "const": 1},
+    "protocol": {
+      "description": "The settings every run shares.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "version", "worlds", "staff_worlds", "parity_steps", "timing_warmup", "timing_repeats", "parity_arms", "gpu_bucket", "probe_steps"],
+      "properties": {
+        "id": {"description": "The protocol's name.", "const": "w06-measure"},
+        "version": {"description": "The protocol's version.", "const": 1},
+        "worlds": {"description": "The CPU ranks of your runs.", "type": "array", "items": {"type": "integer", "minimum": 2}, "minItems": 1},
+        "staff_worlds": {"description": "The GPUs of the staff runs the record read: empty without them.", "type": "array", "items": {"type": "integer", "minimum": 1}},
+        "parity_steps": {"description": "Optimizer steps of each parity arm and its reference.", "type": "integer", "minimum": 1},
+        "timing_warmup": {"description": "Untimed calls before each collective is timed.", "type": "integer", "minimum": 0},
+        "timing_repeats": {"description": "Timed calls of each collective, of which the median counts.", "type": "integer", "minimum": 1},
+        "parity_arms": {
+          "description": "Each parity arm's strategy and DDP bucket size in bytes. A null bucket size puts every gradient in one bucket.",
+          "type": "object",
+          "additionalProperties": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["strategy", "bucket_size"],
+            "properties": {
+              "strategy": {"description": "The arm's strategy.", "enum": ["ddp", "zero1", "fsdp2"]},
+              "bucket_size": {"description": "DDP's bucket size in bytes, or null.", "type": ["integer", "null"], "minimum": 1}
+            }
+          }
+        },
+        "gpu_bucket": {"description": "DDP's bucket size in bytes on the staff GPUs.", "type": "integer", "minimum": 1},
+        "probe_steps": {"description": "Steps of each GPU memory probe.", "type": "integer", "minimum": 1}
+      }
+    },
+    "own": {
+      "description": "Your CPU runs, keyed cpu-world-N.",
+      "type": "object",
+      "minProperties": 1,
+      "propertyNames": {"pattern": "^cpu-world-[0-9]+$"},
+      "additionalProperties": {"$ref": "#/$defs/cpu_run"}
+    },
+    "staff": {
+      "description": "The staff GPU runs, keyed gpu-world-N: all three where they ship, else empty.",
+      "type": "object",
+      "additionalProperties": false,
+      "anyOf": [{"maxProperties": 0}, {"required": ["gpu-world-1", "gpu-world-2", "gpu-world-4"]}],
+      "properties": {
+        "gpu-world-1": {"$ref": "#/$defs/gpu_run"},
+        "gpu-world-2": {"$ref": "#/$defs/gpu_run"},
+        "gpu-world-4": {"$ref": "#/$defs/gpu_run"}
+      }
+    },
+    "staff_digests": {
+      "description": "The SHA-256 of each staff summary the record read, so the record names exactly which traces it used. Empty without them.",
+      "type": "object",
+      "additionalProperties": false,
+      "anyOf": [{"maxProperties": 0}, {"required": ["gpu-world-1.json", "gpu-world-2.json", "gpu-world-4.json"]}],
+      "properties": {
+        "gpu-world-1.json": {"$ref": "#/$defs/sha256"},
+        "gpu-world-2.json": {"$ref": "#/$defs/sha256"},
+        "gpu-world-4.json": {"$ref": "#/$defs/sha256"}
+      }
+    },
+    "conclusions": {
+      "description": "Your three written conclusions, one per write-up question.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["collectives", "memory", "communication_budget"],
+      "properties": {
+        "collectives": {"description": "Where each gloo curve leaves its latency floor, and the two halves against one all-reduce at small and large sizes.", "$ref": "#/$defs/conclusion"},
+        "memory": {"description": "What each strategy shards and whether the bytes each rank holds match the prediction, and whether a 7B model's per-GPU training state fits on four 80 GB GPUs under each strategy.", "$ref": "#/$defs/conclusion"},
+        "communication_budget": {"description": "One DDP gradient all-reduce of the 0.58B model on four H100s as one bucket, from the ring formula, against one step's compute time at 40% MFU.", "$ref": "#/$defs/conclusion"}
+      }
+    },
+    "plots": {
+      "description": "The SHA-256 of each figure written beside the record: collectives.png, parity.png and memory.png.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["collectives", "parity", "memory"],
+      "properties": {
+        "collectives": {"description": "collectives.png: time and bus bandwidth against message size.", "$ref": "#/$defs/sha256"},
+        "parity": {"description": "parity.png: each arm's loss against the reference.", "$ref": "#/$defs/sha256"},
+        "memory": {"description": "memory.png: the bytes each rank holds beside the prediction, and the staff GPUs' memory where their runs ship.", "$ref": "#/$defs/sha256"}
+      }
+    }
+  }
+}

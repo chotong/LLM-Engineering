@@ -1,0 +1,51 @@
+run_name: week-05-hot
+model:
+  d_model: 512
+  n_heads: 4
+  n_kv_heads: null
+  n_layers: 8
+  vocab_size: 8192
+  d_ff: 1536
+  max_context_length: 1024
+  norm_eps: 0.00001
+  tie_embeddings: true
+  pos_encoding: rope
+  rope_theta: 10000.0
+  qk_norm: true
+data:
+  tokenizer_name: PleIAs/Monad
+  tokenizer_revision: d8fce6b01ee5c5575bf00a74f6e6463ab5796112
+  tokens_path: assets/synth_monad_v1.npy
+  chat_template: null
+  sequence_length: 1024
+  num_workers: 4
+training:
+  microbatch_size_per_rank: 32
+  # A tenth of the baseline's steps, logged every 10 so each signal is resolved to ten steps.
+  max_steps: 1540
+  log_interval: 10
+  precision: bf16
+  loss_scale: none
+  grad_clip: 1.0
+  z_loss_weight: 0.0
+  checkpoint_interval: null
+  spike_window: 128
+  spike_sigma: 6.0
+optimizer:
+  name: adamw
+  # 30x the baseline's learning rate.
+  lr: 0.009
+  # The consensus for LLM pretraining; the default (0.9, 0.999) is what Weeks 2-4 ran.
+  betas: [0.9, 0.95]
+  eps: 1.0e-8
+  weight_decay: 0.1
+schedule:
+  schedule: wsd
+  # 10% warmup, the baseline's ratio, so the hot rate is reached early in the run.
+  warmup_steps: 154
+  # Stable to the end, like the baseline.
+  decay_start_frac: 1.0
+  min_lr_frac: 0.0
+rng:
+  seed: 42
+  deterministic: false

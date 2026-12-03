@@ -1,0 +1,1210 @@
+{
+  "ceiling": {
+    "achieved_flops_per_s": 601658518803990.5,
+    "fraction_of_peak": 0.6080429699888736,
+    "size": 8192
+  },
+  "compiled": {
+    "arm": "mha-dense",
+    "backend": "CUDNN_ATTENTION",
+    "compiler": "torch.compile",
+    "latency_s": 0.035400810302235186,
+    "mfu": 0.3923718141251916,
+    "tokens_per_s": 462814.2649877572
+  },
+  "config": {
+    "data": {
+      "chat_template": null,
+      "num_workers": 0,
+      "sequence_length": 4096,
+      "tokenizer_name": "PleIAs/Monad",
+      "tokenizer_revision": "d8fce6b01ee5c5575bf00a74f6e6463ab5796112",
+      "tokens_path": "assets/synth_monad_v1.npy"
+    },
+    "model": {
+      "architecture_recipe_revision": "92d63d4e8bb4df75c3b71618f31ddde2378b2bcd",
+      "attention": "mha",
+      "d_c": null,
+      "d_ff": 6144,
+      "d_model": 2048,
+      "d_r": null,
+      "layer_types": null,
+      "max_context_length": 4096,
+      "n_heads": 16,
+      "n_kv_heads": 16,
+      "n_layers": 8,
+      "norm_eps": 1e-05,
+      "pos_encoding": "rope",
+      "rope_theta": 10000.0,
+      "sliding_window": null,
+      "tie_embeddings": true,
+      "vocab_size": 8192
+    },
+    "optimizer": {
+      "lr": 0.0003,
+      "weight_decay": 0.1
+    },
+    "rng": {
+      "deterministic": false,
+      "seed": 42
+    },
+    "run_name": "week-04-compare",
+    "schedule": {
+      "warmup_steps": 1
+    },
+    "training": {
+      "log_interval": 1,
+      "max_steps": 1,
+      "microbatch_size_per_rank": 4
+    }
+  },
+  "config_fingerprint": "b80674252d02394120590696a57f560d927437b69c6a503c919314c7d0224b7d",
+  "decode": {
+    "batch_size": 8,
+    "cache_lengths": [
+      8192,
+      32768,
+      131072
+    ],
+    "points": [
+      {
+        "achieved_bandwidth_bytes_per_s": 1850719969222.417,
+        "arm": "mha-dense",
+        "batch_size": 8,
+        "cache_bytes": 536870912,
+        "cache_length": 8192,
+        "form": "mha",
+        "fraction_of_peak_bandwidth": 0.7724619550720644,
+        "latency_s": 0.0002900875988416374,
+        "read_bytes": 536870912,
+        "stored_cache_elements": 4096
+      },
+      {
+        "achieved_bandwidth_bytes_per_s": 2113927050331.0762,
+        "arm": "mha-dense",
+        "batch_size": 8,
+        "cache_bytes": 2147483648,
+        "cache_length": 32768,
+        "form": "mha",
+        "fraction_of_peak_bandwidth": 0.8823205289477385,
+        "latency_s": 0.00101587405661121,
+        "read_bytes": 2147483648,
+        "stored_cache_elements": 4096
+      },
+      {
+        "achieved_bandwidth_bytes_per_s": 2124435986345.3718,
+        "arm": "mha-dense",
+        "batch_size": 8,
+        "cache_bytes": 8589934592,
+        "cache_length": 131072,
+        "form": "mha",
+        "fraction_of_peak_bandwidth": 0.8867067966675064,
+        "latency_s": 0.0040433953516185285,
+        "read_bytes": 8589934592,
+        "stored_cache_elements": 4096
+      },
+      {
+        "achieved_bandwidth_bytes_per_s": 1202524560453.4473,
+        "arm": "gqa4-dense",
+        "batch_size": 8,
+        "cache_bytes": 134217728,
+        "cache_length": 8192,
+        "form": "gqa4",
+        "fraction_of_peak_bandwidth": 0.5019151943231722,
+        "latency_s": 0.0001116132945753634,
+        "read_bytes": 134217728,
+        "stored_cache_elements": 1024
+      },
+      {
+        "achieved_bandwidth_bytes_per_s": 1452273573317.2188,
+        "arm": "gqa4-dense",
+        "batch_size": 8,
+        "cache_bytes": 536870912,
+        "cache_length": 32768,
+        "form": "gqa4",
+        "fraction_of_peak_bandwidth": 0.6061565781966728,
+        "latency_s": 0.00036967615596950054,
+        "read_bytes": 536870912,
+        "stored_cache_elements": 1024
+      },
+      {
+        "achieved_bandwidth_bytes_per_s": 1697890750255.7986,
+        "arm": "gqa4-dense",
+        "batch_size": 8,
+        "cache_bytes": 2147483648,
+        "cache_length": 131072,
+        "form": "gqa4",
+        "fraction_of_peak_bandwidth": 0.7086733975169787,
+        "latency_s": 0.0012647949508391321,
+        "read_bytes": 2147483648,
+        "stored_cache_elements": 1024
+      },
+      {
+        "achieved_bandwidth_bytes_per_s": 754719355218.8687,
+        "arm": "mla-dense",
+        "batch_size": 8,
+        "cache_bytes": 75497472,
+        "cache_length": 8192,
+        "form": "mla-absorbed",
+        "fraction_of_peak_bandwidth": 0.3150082121327302,
+        "latency_s": 0.00018895280081778764,
+        "read_bytes": 142606336,
+        "stored_cache_elements": 576
+      },
+      {
+        "achieved_bandwidth_bytes_per_s": 1590192277835.8335,
+        "arm": "mla-dense",
+        "batch_size": 8,
+        "cache_bytes": 301989888,
+        "cache_length": 32768,
+        "form": "mla-absorbed",
+        "fraction_of_peak_bandwidth": 0.6637217171183742,
+        "latency_s": 0.0003587146988138556,
+        "read_bytes": 570425344,
+        "stored_cache_elements": 576
+      },
+      {
+        "achieved_bandwidth_bytes_per_s": 1626537564046.0217,
+        "arm": "mla-dense",
+        "batch_size": 8,
+        "cache_bytes": 1207959552,
+        "cache_length": 131072,
+        "form": "mla-absorbed",
+        "fraction_of_peak_bandwidth": 0.678891678706551,
+        "latency_s": 0.0014027966069988906,
+        "read_bytes": 2281701376,
+        "stored_cache_elements": 576
+      },
+      {
+        "achieved_bandwidth_bytes_per_s": 64726135147.08261,
+        "arm": "mla-dense",
+        "batch_size": 8,
+        "cache_bytes": 75497472,
+        "cache_length": 8192,
+        "form": "mla-unabsorbed",
+        "fraction_of_peak_bandwidth": 0.027015689964690354,
+        "latency_s": 0.0022032264969311655,
+        "read_bytes": 142606336,
+        "stored_cache_elements": 576
+      },
+      {
+        "achieved_bandwidth_bytes_per_s": 63637991061.55787,
+        "arm": "mla-dense",
+        "batch_size": 8,
+        "cache_bytes": 301989888,
+        "cache_length": 32768,
+        "form": "mla-unabsorbed",
+        "fraction_of_peak_bandwidth": 0.0265615154154971,
+        "latency_s": 0.008963597600813954,
+        "read_bytes": 570425344,
+        "stored_cache_elements": 576
+      },
+      {
+        "achieved_bandwidth_bytes_per_s": 73733949336.75491,
+        "arm": "mla-dense",
+        "batch_size": 8,
+        "cache_bytes": 1207959552,
+        "cache_length": 131072,
+        "form": "mla-unabsorbed",
+        "fraction_of_peak_bandwidth": 0.030775412599986524,
+        "latency_s": 0.030945058504585177,
+        "read_bytes": 2281701376,
+        "stored_cache_elements": 576
+      }
+    ]
+  },
+  "environment": {
+    "cuda": "13.3",
+    "hostname": "uc3n106.localdomain",
+    "python": "3.12.3",
+    "torch": "2.13.0a0+9186a08b2c.nv26.07"
+  },
+  "plot": {
+    "groups": {
+      "resource measurements": [
+        "stored cache elements",
+        "peak allocated bytes",
+        "prefill MFU",
+        "decode step latency"
+      ],
+      "semantic results": [
+        "sink perplexity by window",
+        "semantic against realized FLOPs"
+      ]
+    },
+    "path": "comparison.png",
+    "sha256": "63d3ceef68f1e416a23cc27b4b550792a10c9ea1778055c5ae2f31c0814a58de"
+  },
+  "points": [
+    {
+      "analytic": {
+        "cache_bytes": 8192,
+        "realized_attention_flops": 4398046511104,
+        "semantic_attention_flops": 2199560126464,
+        "stored_cache_elements": 4096
+      },
+      "arm": "mha-dense",
+      "batch_size": 4,
+      "d_c": null,
+      "d_r": null,
+      "device": "NVIDIA H100",
+      "failure": null,
+      "head_dim": 128,
+      "latency_s": 0.25768486589659007,
+      "mask": "is_causal",
+      "n_heads": 16,
+      "n_kv_heads": 16,
+      "peak_allocated_bytes": 12902261248,
+      "requested_backend": "MATH",
+      "roofline": {
+        "achieved_bandwidth_bytes_per_s": 15104938733.817612,
+        "achieved_flops_per_s": 53338142968891.68,
+        "arithmetic_intensity_flops_per_byte": 3531.1724137931033,
+        "flop_convention": "dense-total-with-semantic-attention",
+        "flops_per_token": 838893568.0,
+        "mfu": 0.05390413640110327,
+        "ridge_flops_per_byte": 413.00203015853936,
+        "traffic_bytes_per_token": 237568.0
+      },
+      "selected_backend": "MATH",
+      "sequence_length": 4096,
+      "tokens_per_s": 63581.53763898173,
+      "window": null
+    },
+    {
+      "analytic": {
+        "cache_bytes": 8192,
+        "realized_attention_flops": 4398046511104,
+        "semantic_attention_flops": 2199560126464,
+        "stored_cache_elements": 4096
+      },
+      "arm": "mha-dense",
+      "batch_size": 4,
+      "d_c": null,
+      "d_r": null,
+      "device": "NVIDIA H100",
+      "failure": null,
+      "head_dim": 128,
+      "latency_s": 0.06261568735353648,
+      "mask": "is_causal",
+      "n_heads": 16,
+      "n_kv_heads": 16,
+      "peak_allocated_bytes": 2969886720,
+      "requested_backend": "EFFICIENT_ATTENTION",
+      "roofline": {
+        "achieved_bandwidth_bytes_per_s": 62161964142.04443,
+        "achieved_flops_per_s": 219504612965583.38,
+        "arithmetic_intensity_flops_per_byte": 3531.1724137931033,
+        "flop_convention": "dense-total-with-semantic-attention",
+        "flops_per_token": 838893568.0,
+        "mfu": 0.2218338685857336,
+        "ridge_flops_per_byte": 413.00203015853936,
+        "traffic_bytes_per_token": 237568.0
+      },
+      "selected_backend": "EFFICIENT_ATTENTION",
+      "sequence_length": 4096,
+      "tokens_per_s": 261659.66856666064,
+      "window": null
+    },
+    {
+      "analytic": {
+        "cache_bytes": 8192,
+        "realized_attention_flops": 4398046511104,
+        "semantic_attention_flops": 2199560126464,
+        "stored_cache_elements": 4096
+      },
+      "arm": "mha-dense",
+      "batch_size": 4,
+      "d_c": null,
+      "d_r": null,
+      "device": "NVIDIA H100",
+      "failure": null,
+      "head_dim": 128,
+      "latency_s": 0.05551696075126529,
+      "mask": "is_causal",
+      "n_heads": 16,
+      "n_kv_heads": 16,
+      "peak_allocated_bytes": 2969886720,
+      "requested_backend": "FLASH_ATTENTION",
+      "roofline": {
+        "achieved_bandwidth_bytes_per_s": 70110360137.30795,
+        "achieved_flops_per_s": 247571769637961.5,
+        "arithmetic_intensity_flops_per_byte": 3531.1724137931033,
+        "flop_convention": "dense-total-with-semantic-attention",
+        "flops_per_token": 838893568.0,
+        "mfu": 0.25019885764321526,
+        "ridge_flops_per_byte": 413.00203015853936,
+        "traffic_bytes_per_token": 237568.0
+      },
+      "selected_backend": "FLASH_ATTENTION",
+      "sequence_length": 4096,
+      "tokens_per_s": 295117.01970512845,
+      "window": null
+    },
+    {
+      "analytic": {
+        "cache_bytes": 8192,
+        "realized_attention_flops": 4398046511104,
+        "semantic_attention_flops": 2199560126464,
+        "stored_cache_elements": 4096
+      },
+      "arm": "mha-dense",
+      "batch_size": 4,
+      "d_c": null,
+      "d_r": null,
+      "device": "NVIDIA H100",
+      "failure": null,
+      "head_dim": 128,
+      "latency_s": 0.051897624903358516,
+      "mask": "is_causal",
+      "n_heads": 16,
+      "n_kv_heads": 16,
+      "peak_allocated_bytes": 2969886720,
+      "requested_backend": "CUDNN_ATTENTION",
+      "roofline": {
+        "achieved_bandwidth_bytes_per_s": 74999850556.70847,
+        "achieved_flops_per_s": 264837403324454.25,
+        "arithmetic_intensity_flops_per_byte": 3531.1724137931033,
+        "flop_convention": "dense-total-with-semantic-attention",
+        "flops_per_token": 838893568.0,
+        "mfu": 0.2676477042187511,
+        "ridge_flops_per_byte": 413.00203015853936,
+        "traffic_bytes_per_token": 237568.0
+      },
+      "selected_backend": "CUDNN_ATTENTION",
+      "sequence_length": 4096,
+      "tokens_per_s": 315698.4549969207,
+      "window": null
+    },
+    {
+      "analytic": {
+        "cache_bytes": 8192,
+        "realized_attention_flops": 4398046511104,
+        "semantic_attention_flops": 962206892032,
+        "stored_cache_elements": 4096
+      },
+      "arm": "mha-window",
+      "batch_size": 4,
+      "d_c": null,
+      "d_r": null,
+      "device": "NVIDIA H100",
+      "failure": null,
+      "head_dim": 128,
+      "latency_s": 0.2588982880930416,
+      "mask": "explicit",
+      "n_heads": 16,
+      "n_kv_heads": 16,
+      "peak_allocated_bytes": 13036478976,
+      "requested_backend": "MATH",
+      "roofline": {
+        "achieved_bandwidth_bytes_per_s": 15034143874.29707,
+        "achieved_flops_per_s": 48308851618150.77,
+        "arithmetic_intensity_flops_per_byte": 3213.2758620689656,
+        "flop_convention": "dense-total-with-semantic-attention",
+        "flops_per_token": 763371520.0,
+        "mfu": 0.04882147712799472,
+        "ridge_flops_per_byte": 413.00203015853936,
+        "traffic_bytes_per_token": 237568.0
+      },
+      "selected_backend": "MATH",
+      "sequence_length": 4096,
+      "tokens_per_s": 63283.53934156566,
+      "window": 1024
+    },
+    {
+      "analytic": {
+        "cache_bytes": 8192,
+        "realized_attention_flops": 4398046511104,
+        "semantic_attention_flops": 962206892032,
+        "stored_cache_elements": 4096
+      },
+      "arm": "mha-window",
+      "batch_size": 4,
+      "d_c": null,
+      "d_r": null,
+      "device": "NVIDIA H100",
+      "failure": null,
+      "head_dim": 128,
+      "latency_s": 0.0879005738068372,
+      "mask": "explicit",
+      "n_heads": 16,
+      "n_kv_heads": 16,
+      "peak_allocated_bytes": 3036995584,
+      "requested_backend": "EFFICIENT_ATTENTION",
+      "roofline": {
+        "achieved_bandwidth_bytes_per_s": 44280872620.39287,
+        "achieved_flops_per_s": 142286659142458.94,
+        "arithmetic_intensity_flops_per_byte": 3213.2758620689656,
+        "flop_convention": "dense-total-with-semantic-attention",
+        "flops_per_token": 763371520.0,
+        "mfu": 0.14379652263007472,
+        "ridge_flops_per_byte": 413.00203015853936,
+        "traffic_bytes_per_token": 237568.0
+      },
+      "selected_backend": "EFFICIENT_ATTENTION",
+      "sequence_length": 4096,
+      "tokens_per_s": 186392.41236358797,
+      "window": 1024
+    },
+    {
+      "analytic": {
+        "cache_bytes": 8192,
+        "realized_attention_flops": 4398046511104,
+        "semantic_attention_flops": 962206892032,
+        "stored_cache_elements": 4096
+      },
+      "arm": "mha-window",
+      "batch_size": 4,
+      "d_c": null,
+      "d_r": null,
+      "device": "NVIDIA H100",
+      "failure": "No available kernel. Aborting execution.",
+      "head_dim": 128,
+      "latency_s": null,
+      "mask": "explicit",
+      "n_heads": 16,
+      "n_kv_heads": 16,
+      "peak_allocated_bytes": null,
+      "reason": "backend_refused",
+      "requested_backend": "FLASH_ATTENTION",
+      "roofline": {
+        "achieved_bandwidth_bytes_per_s": null,
+        "achieved_flops_per_s": null,
+        "arithmetic_intensity_flops_per_byte": 3213.2758620689656,
+        "flop_convention": "dense-total-with-semantic-attention",
+        "flops_per_token": 763371520.0,
+        "mfu": null,
+        "ridge_flops_per_byte": 413.00203015853936,
+        "traffic_bytes_per_token": 237568.0
+      },
+      "selected_backend": null,
+      "sequence_length": 4096,
+      "tokens_per_s": null,
+      "window": 1024
+    },
+    {
+      "analytic": {
+        "cache_bytes": 8192,
+        "realized_attention_flops": 4398046511104,
+        "semantic_attention_flops": 962206892032,
+        "stored_cache_elements": 4096
+      },
+      "arm": "mha-window",
+      "batch_size": 4,
+      "d_c": null,
+      "d_r": null,
+      "device": "NVIDIA H100",
+      "failure": null,
+      "head_dim": 128,
+      "latency_s": 0.06565263769589365,
+      "mask": "explicit",
+      "n_heads": 16,
+      "n_kv_heads": 16,
+      "peak_allocated_bytes": 3036995584,
+      "requested_backend": "CUDNN_ATTENTION",
+      "roofline": {
+        "achieved_bandwidth_bytes_per_s": 59286484878.63346,
+        "achieved_flops_per_s": 190503830807429.62,
+        "arithmetic_intensity_flops_per_byte": 3213.2758620689656,
+        "flop_convention": "dense-total-with-semantic-attention",
+        "flops_per_token": 763371520.0,
+        "mfu": 0.19252534695040893,
+        "ridge_flops_per_byte": 413.00203015853936,
+        "traffic_bytes_per_token": 237568.0
+      },
+      "selected_backend": "CUDNN_ATTENTION",
+      "sequence_length": 4096,
+      "tokens_per_s": 249555.8529710797,
+      "window": 1024
+    },
+    {
+      "analytic": {
+        "cache_bytes": 2048,
+        "realized_attention_flops": 4398046511104,
+        "semantic_attention_flops": 2199560126464,
+        "stored_cache_elements": 1024
+      },
+      "arm": "gqa4-dense",
+      "batch_size": 4,
+      "d_c": null,
+      "d_r": null,
+      "device": "NVIDIA H100",
+      "failure": null,
+      "head_dim": 128,
+      "latency_s": 0.25212320485152306,
+      "mask": "is_causal",
+      "n_heads": 16,
+      "n_kv_heads": 4,
+      "peak_allocated_bytes": 12600271360,
+      "requested_backend": "MATH",
+      "roofline": {
+        "achieved_bandwidth_bytes_per_s": 10646995232.274765,
+        "achieved_flops_per_s": 47973231117583.64,
+        "arithmetic_intensity_flops_per_byte": 4505.8,
+        "flop_convention": "dense-total-with-semantic-attention",
+        "flops_per_token": 738230272.0,
+        "mfu": 0.04848229521736598,
+        "ridge_flops_per_byte": 413.00203015853936,
+        "traffic_bytes_per_token": 163840.0
+      },
+      "selected_backend": "MATH",
+      "sequence_length": 4096,
+      "tokens_per_s": 64984.10175948954,
+      "window": null
+    },
+    {
+      "analytic": {
+        "cache_bytes": 2048,
+        "realized_attention_flops": 4398046511104,
+        "semantic_attention_flops": 2199560126464,
+        "stored_cache_elements": 1024
+      },
+      "arm": "gqa4-dense",
+      "batch_size": 4,
+      "d_c": null,
+      "d_r": null,
+      "device": "NVIDIA H100",
+      "failure": null,
+      "head_dim": 128,
+      "latency_s": 0.05690289424965158,
+      "mask": "is_causal",
+      "n_heads": 16,
+      "n_kv_heads": 4,
+      "peak_allocated_bytes": 2667896832,
+      "requested_backend": "EFFICIENT_ATTENTION",
+      "roofline": {
+        "achieved_bandwidth_bytes_per_s": 47174306252.73399,
+        "achieved_flops_per_s": 212557989113568.8,
+        "arithmetic_intensity_flops_per_byte": 4505.8,
+        "flop_convention": "dense-total-with-semantic-attention",
+        "flops_per_token": 738230272.0,
+        "mfu": 0.2148135311910751,
+        "ridge_flops_per_byte": 413.00203015853936,
+        "traffic_bytes_per_token": 163840.0
+      },
+      "selected_backend": "EFFICIENT_ATTENTION",
+      "sequence_length": 4096,
+      "tokens_per_s": 287929.1153120971,
+      "window": null
+    },
+    {
+      "analytic": {
+        "cache_bytes": 2048,
+        "realized_attention_flops": 4398046511104,
+        "semantic_attention_flops": 2199560126464,
+        "stored_cache_elements": 1024
+      },
+      "arm": "gqa4-dense",
+      "batch_size": 4,
+      "d_c": null,
+      "d_r": null,
+      "device": "NVIDIA H100",
+      "failure": null,
+      "head_dim": 128,
+      "latency_s": 0.04978779590455815,
+      "mask": "is_causal",
+      "n_heads": 16,
+      "n_kv_heads": 4,
+      "peak_allocated_bytes": 2667896832,
+      "requested_backend": "FLASH_ATTENTION",
+      "roofline": {
+        "achieved_bandwidth_bytes_per_s": 53915914758.42462,
+        "achieved_flops_per_s": 242934328718509.7,
+        "arithmetic_intensity_flops_per_byte": 4505.8,
+        "flop_convention": "dense-total-with-semantic-attention",
+        "flops_per_token": 738230272.0,
+        "mfu": 0.24551220689086375,
+        "ridge_flops_per_byte": 413.00203015853936,
+        "traffic_bytes_per_token": 163840.0
+      },
+      "selected_backend": "FLASH_ATTENTION",
+      "sequence_length": 4096,
+      "tokens_per_s": 329076.6281642128,
+      "window": null
+    },
+    {
+      "analytic": {
+        "cache_bytes": 2048,
+        "realized_attention_flops": 4398046511104,
+        "semantic_attention_flops": 2199560126464,
+        "stored_cache_elements": 1024
+      },
+      "arm": "gqa4-dense",
+      "batch_size": 4,
+      "d_c": null,
+      "d_r": null,
+      "device": "NVIDIA H100",
+      "failure": null,
+      "head_dim": 128,
+      "latency_s": 0.04579913875786588,
+      "mask": "is_causal",
+      "n_heads": 16,
+      "n_kv_heads": 4,
+      "peak_allocated_bytes": 2667896832,
+      "requested_backend": "CUDNN_ATTENTION",
+      "roofline": {
+        "achieved_bandwidth_bytes_per_s": 58611463726.2468,
+        "achieved_flops_per_s": 264091533257722.84,
+        "arithmetic_intensity_flops_per_byte": 4505.8,
+        "flop_convention": "dense-total-with-semantic-attention",
+        "flops_per_token": 738230272.0,
+        "mfu": 0.26689391941154406,
+        "ridge_flops_per_byte": 413.00203015853936,
+        "traffic_bytes_per_token": 163840.0
+      },
+      "selected_backend": "CUDNN_ATTENTION",
+      "sequence_length": 4096,
+      "tokens_per_s": 357735.9846572681,
+      "window": null
+    },
+    {
+      "analytic": {
+        "cache_bytes": 2048,
+        "realized_attention_flops": 4398046511104,
+        "semantic_attention_flops": 962206892032,
+        "stored_cache_elements": 1024
+      },
+      "arm": "gqa4-window",
+      "batch_size": 4,
+      "d_c": null,
+      "d_r": null,
+      "device": "NVIDIA H100",
+      "failure": null,
+      "head_dim": 128,
+      "latency_s": 0.2532290593488142,
+      "mask": "explicit",
+      "n_heads": 16,
+      "n_kv_heads": 4,
+      "peak_allocated_bytes": 12734489088,
+      "requested_backend": "MATH",
+      "roofline": {
+        "achieved_bandwidth_bytes_per_s": 10600499669.757076,
+        "achieved_flops_per_s": 42877431089216.914,
+        "arithmetic_intensity_flops_per_byte": 4044.85,
+        "flop_convention": "dense-total-with-semantic-attention",
+        "flops_per_token": 662708224.0,
+        "mfu": 0.04333242151512574,
+        "ridge_flops_per_byte": 413.00203015853936,
+        "traffic_bytes_per_token": 163840.0
+      },
+      "selected_backend": "MATH",
+      "sequence_length": 4096,
+      "tokens_per_s": 64700.31536716966,
+      "window": 1024
+    },
+    {
+      "analytic": {
+        "cache_bytes": 2048,
+        "realized_attention_flops": 4398046511104,
+        "semantic_attention_flops": 962206892032,
+        "stored_cache_elements": 1024
+      },
+      "arm": "gqa4-window",
+      "batch_size": 4,
+      "d_c": null,
+      "d_r": null,
+      "device": "NVIDIA H100",
+      "failure": null,
+      "head_dim": 128,
+      "latency_s": 0.08199371345108375,
+      "mask": "explicit",
+      "n_heads": 16,
+      "n_kv_heads": 4,
+      "peak_allocated_bytes": 2735005696,
+      "requested_backend": "EFFICIENT_ATTENTION",
+      "roofline": {
+        "achieved_bandwidth_bytes_per_s": 32738541127.32004,
+        "achieved_flops_per_s": 132422488078840.47,
+        "arithmetic_intensity_flops_per_byte": 4044.85,
+        "flop_convention": "dense-total-with-semantic-attention",
+        "flops_per_token": 662708224.0,
+        "mfu": 0.13382767870524553,
+        "ridge_flops_per_byte": 413.00203015853936,
+        "traffic_bytes_per_token": 163840.0
+      },
+      "selected_backend": "EFFICIENT_ATTENTION",
+      "sequence_length": 4096,
+      "tokens_per_s": 199820.197310303,
+      "window": 1024
+    },
+    {
+      "analytic": {
+        "cache_bytes": 2048,
+        "realized_attention_flops": 4398046511104,
+        "semantic_attention_flops": 962206892032,
+        "stored_cache_elements": 1024
+      },
+      "arm": "gqa4-window",
+      "batch_size": 4,
+      "d_c": null,
+      "d_r": null,
+      "device": "NVIDIA H100",
+      "failure": "No available kernel. Aborting execution.",
+      "head_dim": 128,
+      "latency_s": null,
+      "mask": "explicit",
+      "n_heads": 16,
+      "n_kv_heads": 4,
+      "peak_allocated_bytes": null,
+      "reason": "backend_refused",
+      "requested_backend": "FLASH_ATTENTION",
+      "roofline": {
+        "achieved_bandwidth_bytes_per_s": null,
+        "achieved_flops_per_s": null,
+        "arithmetic_intensity_flops_per_byte": 4044.85,
+        "flop_convention": "dense-total-with-semantic-attention",
+        "flops_per_token": 662708224.0,
+        "mfu": null,
+        "ridge_flops_per_byte": 413.00203015853936,
+        "traffic_bytes_per_token": 163840.0
+      },
+      "selected_backend": null,
+      "sequence_length": 4096,
+      "tokens_per_s": null,
+      "window": 1024
+    },
+    {
+      "analytic": {
+        "cache_bytes": 2048,
+        "realized_attention_flops": 4398046511104,
+        "semantic_attention_flops": 962206892032,
+        "stored_cache_elements": 1024
+      },
+      "arm": "gqa4-window",
+      "batch_size": 4,
+      "d_c": null,
+      "d_r": null,
+      "device": "NVIDIA H100",
+      "failure": null,
+      "head_dim": 128,
+      "latency_s": 0.059871253895107654,
+      "mask": "explicit",
+      "n_heads": 16,
+      "n_kv_heads": 4,
+      "peak_allocated_bytes": 2735005696,
+      "requested_backend": "CUDNN_ATTENTION",
+      "roofline": {
+        "achieved_bandwidth_bytes_per_s": 44835449157.33509,
+        "achieved_flops_per_s": 181352666524046.84,
+        "arithmetic_intensity_flops_per_byte": 4044.85,
+        "flop_convention": "dense-total-with-semantic-attention",
+        "flops_per_token": 662708224.0,
+        "mfu": 0.1832770758201585,
+        "ridge_flops_per_byte": 413.00203015853936,
+        "traffic_bytes_per_token": 163840.0
+      },
+      "selected_backend": "CUDNN_ATTENTION",
+      "sequence_length": 4096,
+      "tokens_per_s": 273653.8644856878,
+      "window": 1024
+    },
+    {
+      "analytic": {
+        "cache_bytes": 1152,
+        "realized_attention_flops": 5497558138880,
+        "semantic_attention_flops": 2749450158080,
+        "stored_cache_elements": 576
+      },
+      "arm": "mla-dense",
+      "batch_size": 4,
+      "d_c": 512,
+      "d_r": 64,
+      "device": "NVIDIA H100",
+      "failure": null,
+      "head_dim": 128,
+      "latency_s": 0.25773628420429306,
+      "mask": "is_causal",
+      "n_heads": 16,
+      "n_kv_heads": null,
+      "peak_allocated_bytes": 13137142272,
+      "requested_backend": "MATH",
+      "roofline": {
+        "achieved_bandwidth_bytes_per_s": 10773140679.715559,
+        "achieved_flops_per_s": 52394827949642.125,
+        "arithmetic_intensity_flops_per_byte": 4863.46827794562,
+        "flop_convention": "dense-total-with-semantic-attention",
+        "flops_per_token": 824221696.0,
+        "mfu": 0.05295081147007794,
+        "ridge_flops_per_byte": 413.00203015853936,
+        "traffic_bytes_per_token": 169472.0
+      },
+      "selected_backend": "MATH",
+      "sequence_length": 4096,
+      "tokens_per_s": 63568.85314220378,
+      "window": null
+    },
+    {
+      "analytic": {
+        "cache_bytes": 1152,
+        "realized_attention_flops": 5497558138880,
+        "semantic_attention_flops": 2749450158080,
+        "stored_cache_elements": 576
+      },
+      "arm": "mla-dense",
+      "batch_size": 4,
+      "d_c": 512,
+      "d_r": 64,
+      "device": "NVIDIA H100",
+      "failure": null,
+      "head_dim": 128,
+      "latency_s": 0.06824821319896728,
+      "mask": "is_causal",
+      "n_heads": 16,
+      "n_kv_heads": null,
+      "peak_allocated_bytes": 2869223424,
+      "requested_backend": "EFFICIENT_ATTENTION",
+      "roofline": {
+        "achieved_bandwidth_bytes_per_s": 40684277548.85187,
+        "achieved_flops_per_s": 197866693269976.22,
+        "arithmetic_intensity_flops_per_byte": 4863.46827794562,
+        "flop_convention": "dense-total-with-semantic-attention",
+        "flops_per_token": 824221696.0,
+        "mfu": 0.19996633983827813,
+        "ridge_flops_per_byte": 413.00203015853936,
+        "traffic_bytes_per_token": 169472.0
+      },
+      "selected_backend": "EFFICIENT_ATTENTION",
+      "sequence_length": 4096,
+      "tokens_per_s": 240064.89301390122,
+      "window": null
+    },
+    {
+      "analytic": {
+        "cache_bytes": 1152,
+        "realized_attention_flops": 5497558138880,
+        "semantic_attention_flops": 2749450158080,
+        "stored_cache_elements": 576
+      },
+      "arm": "mla-dense",
+      "batch_size": 4,
+      "d_c": 512,
+      "d_r": 64,
+      "device": "NVIDIA H100",
+      "failure": "No available kernel. Aborting execution.",
+      "head_dim": 128,
+      "latency_s": null,
+      "mask": "is_causal",
+      "n_heads": 16,
+      "n_kv_heads": null,
+      "peak_allocated_bytes": null,
+      "reason": "backend_refused",
+      "requested_backend": "FLASH_ATTENTION",
+      "roofline": {
+        "achieved_bandwidth_bytes_per_s": null,
+        "achieved_flops_per_s": null,
+        "arithmetic_intensity_flops_per_byte": 4863.46827794562,
+        "flop_convention": "dense-total-with-semantic-attention",
+        "flops_per_token": 824221696.0,
+        "mfu": null,
+        "ridge_flops_per_byte": 413.00203015853936,
+        "traffic_bytes_per_token": 169472.0
+      },
+      "selected_backend": null,
+      "sequence_length": 4096,
+      "tokens_per_s": null,
+      "window": null
+    },
+    {
+      "analytic": {
+        "cache_bytes": 1152,
+        "realized_attention_flops": 5497558138880,
+        "semantic_attention_flops": 2749450158080,
+        "stored_cache_elements": 576
+      },
+      "arm": "mla-dense",
+      "batch_size": 4,
+      "d_c": 512,
+      "d_r": 64,
+      "device": "NVIDIA H100",
+      "failure": null,
+      "head_dim": 128,
+      "latency_s": 0.04982300519477576,
+      "mask": "is_causal",
+      "n_heads": 16,
+      "n_kv_heads": null,
+      "peak_allocated_bytes": 2869223424,
+      "requested_backend": "CUDNN_ATTENTION",
+      "roofline": {
+        "achieved_bandwidth_bytes_per_s": 55729862884.52842,
+        "achieved_flops_per_s": 271040420273162.9,
+        "arithmetic_intensity_flops_per_byte": 4863.46827794562,
+        "flop_convention": "dense-total-with-semantic-attention",
+        "flops_per_token": 824221696.0,
+        "mfu": 0.2739165439850055,
+        "ridge_flops_per_byte": 413.00203015853936,
+        "traffic_bytes_per_token": 169472.0
+      },
+      "selected_backend": "CUDNN_ATTENTION",
+      "sequence_length": 4096,
+      "tokens_per_s": 328844.0738560259,
+      "window": null
+    },
+    {
+      "analytic": {
+        "cache_bytes": 1152,
+        "realized_attention_flops": 5497558138880,
+        "semantic_attention_flops": 1202758615040,
+        "stored_cache_elements": 576
+      },
+      "arm": "mla-window",
+      "batch_size": 4,
+      "d_c": 512,
+      "d_r": 64,
+      "device": "NVIDIA H100",
+      "failure": null,
+      "head_dim": 128,
+      "latency_s": 0.2590412214049138,
+      "mask": "explicit",
+      "n_heads": 16,
+      "n_kv_heads": null,
+      "peak_allocated_bytes": 13271360000,
+      "requested_backend": "MATH",
+      "roofline": {
+        "achieved_bandwidth_bytes_per_s": 10718870274.549013,
+        "achieved_flops_per_s": 46160053829939.125,
+        "arithmetic_intensity_flops_per_byte": 4306.429003021148,
+        "flop_convention": "dense-total-with-semantic-attention",
+        "flops_per_token": 729819136.0,
+        "mfu": 0.04664987754415273,
+        "ridge_flops_per_byte": 413.00203015853936,
+        "traffic_bytes_per_token": 169472.0
+      },
+      "selected_backend": "MATH",
+      "sequence_length": 4096,
+      "tokens_per_s": 63248.62086096236,
+      "window": 1024
+    },
+    {
+      "analytic": {
+        "cache_bytes": 1152,
+        "realized_attention_flops": 5497558138880,
+        "semantic_attention_flops": 1202758615040,
+        "stored_cache_elements": 576
+      },
+      "arm": "mla-window",
+      "batch_size": 4,
+      "d_c": 512,
+      "d_r": 64,
+      "device": "NVIDIA H100",
+      "failure": null,
+      "head_dim": 128,
+      "latency_s": 0.10213034159969539,
+      "mask": "explicit",
+      "n_heads": 16,
+      "n_kv_heads": null,
+      "peak_allocated_bytes": 3070550016,
+      "requested_backend": "EFFICIENT_ATTENTION",
+      "roofline": {
+        "achieved_bandwidth_bytes_per_s": 27187114079.01804,
+        "achieved_flops_per_s": 117079376578327.88,
+        "arithmetic_intensity_flops_per_byte": 4306.429003021148,
+        "flop_convention": "dense-total-with-semantic-attention",
+        "flops_per_token": 729819136.0,
+        "mfu": 0.11832175500588972,
+        "ridge_flops_per_byte": 413.00203015853936,
+        "traffic_bytes_per_token": 169472.0
+      },
+      "selected_backend": "EFFICIENT_ATTENTION",
+      "sequence_length": 4096,
+      "tokens_per_s": 160422.45373287646,
+      "window": 1024
+    },
+    {
+      "analytic": {
+        "cache_bytes": 1152,
+        "realized_attention_flops": 5497558138880,
+        "semantic_attention_flops": 1202758615040,
+        "stored_cache_elements": 576
+      },
+      "arm": "mla-window",
+      "batch_size": 4,
+      "d_c": 512,
+      "d_r": 64,
+      "device": "NVIDIA H100",
+      "failure": "No available kernel. Aborting execution.",
+      "head_dim": 128,
+      "latency_s": null,
+      "mask": "explicit",
+      "n_heads": 16,
+      "n_kv_heads": null,
+      "peak_allocated_bytes": null,
+      "reason": "backend_refused",
+      "requested_backend": "FLASH_ATTENTION",
+      "roofline": {
+        "achieved_bandwidth_bytes_per_s": null,
+        "achieved_flops_per_s": null,
+        "arithmetic_intensity_flops_per_byte": 4306.429003021148,
+        "flop_convention": "dense-total-with-semantic-attention",
+        "flops_per_token": 729819136.0,
+        "mfu": null,
+        "ridge_flops_per_byte": 413.00203015853936,
+        "traffic_bytes_per_token": 169472.0
+      },
+      "selected_backend": null,
+      "sequence_length": 4096,
+      "tokens_per_s": null,
+      "window": 1024
+    },
+    {
+      "analytic": {
+        "cache_bytes": 1152,
+        "realized_attention_flops": 5497558138880,
+        "semantic_attention_flops": 1202758615040,
+        "stored_cache_elements": 576
+      },
+      "arm": "mla-window",
+      "batch_size": 4,
+      "d_c": 512,
+      "d_r": 64,
+      "device": "NVIDIA H100",
+      "failure": null,
+      "head_dim": 128,
+      "latency_s": 0.06380033195018768,
+      "mask": "explicit",
+      "n_heads": 16,
+      "n_kv_heads": null,
+      "peak_allocated_bytes": 2936333824,
+      "requested_backend": "CUDNN_ATTENTION",
+      "roofline": {
+        "achieved_bandwidth_bytes_per_s": 43520608171.25313,
+        "achieved_flops_per_s": 187418409257803.62,
+        "arithmetic_intensity_flops_per_byte": 4306.429003021148,
+        "flop_convention": "dense-total-with-semantic-attention",
+        "flops_per_token": 729819136.0,
+        "mfu": 0.18940718469712342,
+        "ridge_flops_per_byte": 413.00203015853936,
+        "traffic_bytes_per_token": 169472.0
+      },
+      "selected_backend": "CUDNN_ATTENTION",
+      "sequence_length": 4096,
+      "tokens_per_s": 256801.1717053739,
+      "window": 1024
+    }
+  ],
+  "protocol": {
+    "arms": [
+      {
+        "attention": "mha",
+        "d_c": null,
+        "d_r": null,
+        "n_heads": 16,
+        "n_kv_heads": 16,
+        "name": "mha-dense",
+        "window": null
+      },
+      {
+        "attention": "mha",
+        "d_c": null,
+        "d_r": null,
+        "n_heads": 16,
+        "n_kv_heads": 16,
+        "name": "mha-window",
+        "window": 1024
+      },
+      {
+        "attention": "mha",
+        "d_c": null,
+        "d_r": null,
+        "n_heads": 16,
+        "n_kv_heads": 4,
+        "name": "gqa4-dense",
+        "window": null
+      },
+      {
+        "attention": "mha",
+        "d_c": null,
+        "d_r": null,
+        "n_heads": 16,
+        "n_kv_heads": 4,
+        "name": "gqa4-window",
+        "window": 1024
+      },
+      {
+        "attention": "mla",
+        "d_c": 512,
+        "d_r": 64,
+        "n_heads": 16,
+        "n_kv_heads": null,
+        "name": "mla-dense",
+        "window": null
+      },
+      {
+        "attention": "mla",
+        "d_c": 512,
+        "d_r": 64,
+        "n_heads": 16,
+        "n_kv_heads": null,
+        "name": "mla-window",
+        "window": 1024
+      }
+    ],
+    "backends": [
+      "MATH",
+      "EFFICIENT_ATTENTION",
+      "FLASH_ATTENTION",
+      "CUDNN_ATTENTION"
+    ],
+    "dtype": "bf16",
+    "flop_convention": "dense-total-with-semantic-attention",
+    "id": "w04-attention",
+    "interfaces": {
+      "flex_attention": "a programmable score-and-mask interface: the mask is a function",
+      "sdpa": "backend dispatch: one kernel per call, chosen by shape, dtype and mask"
+    },
+    "peak_source": "UC3 H100 SXM5 94 GB (PCI id 0x2339), read on the allocated device: 132 SMs, 95830 MiB, power limit 415 W of a 700 W default. BF16 dense 989.5 TFLOP/s is the H100 SXM 1979 TFLOP/s 2:4-sparse headline halved; the 415 W limit may hold the clocks below the ones it assumes. Bandwidth 2.396 TB/s is 2 transfers x 1593 MHz maximum memory clock x 6016-bit bus / 8, from NVML; a 4 GiB device-to-device copy measured 2.18 TB/s.",
+    "repeats": 20,
+    "sink_positions": [
+      0,
+      731,
+      734,
+      825
+    ],
+    "sink_window": 128,
+    "sparsity_convention": "dense",
+    "theoretical_bandwidth_bytes_per_s": 2395872000000.0,
+    "theoretical_peak_flops_per_s": 989500000000000.0,
+    "traffic_model": "weights-once-plus-stored-cache",
+    "version": 3,
+    "warmup": 5
+  },
+  "schema_version": 3,
+  "sink": {
+    "asset_id": "course-asset:w04-sink-trace/v1",
+    "checkpoint_sha256": "ab86b250edf1d0236cc8c52d34ef50f23a22b13d8d31c80d29a6fa7c38c8a526",
+    "equal_cache_window": 124,
+    "perplexity_equal_cache": 19.92999839782715,
+    "perplexity_full_context": 13.661619186401367,
+    "perplexity_random_positions": 25.514339447021484,
+    "perplexity_window_only": 25.721725463867188,
+    "perplexity_with_sinks": 19.70916175842285,
+    "random_positions": [
+      395,
+      431,
+      779,
+      868
+    ],
+    "slice_sha256": "c5d12c943e67f7dc9d61245732280e05f4e2c825e0a629e9c2b834856c2c2301",
+    "sweep": [
+      {
+        "perplexity_window_only": 44.15879821777344,
+        "perplexity_with_sinks": 24.684507369995117,
+        "window": 64
+      },
+      {
+        "perplexity_window_only": 25.721725463867188,
+        "perplexity_with_sinks": 19.70916175842285,
+        "window": 128
+      },
+      {
+        "perplexity_window_only": 16.38949966430664,
+        "perplexity_with_sinks": 14.842264175415039,
+        "window": 256
+      },
+      {
+        "perplexity_window_only": 14.078429222106934,
+        "perplexity_with_sinks": 13.761578559875488,
+        "window": 512
+      }
+    ]
+  }
+}

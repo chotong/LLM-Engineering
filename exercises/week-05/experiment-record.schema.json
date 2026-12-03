@@ -1,0 +1,310 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "w05-experiment-record/v2",
+  "title": "Week 5 experiment record",
+  "description": "One record for the twelve-arm training protocol: which optimizer, schedule and precision each arm trained with, who trained it, what it reached, what optimizer state it kept, and the lead signals that show a hot run failing before its loss does, with one measured optimizer step. compare.py assembles it from the arms' summaries and writes it through the harness.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version", "protocol", "environment", "config_fingerprint", "hot_config_fingerprint",
+    "thresholds", "parameter_bytes", "optimizer_step", "arms", "write_up", "plots"
+  ],
+  "$defs": {
+    "sha256": {
+      "description": "A SHA-256 digest: 64 lowercase hexadecimal characters.",
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "arm_name": {
+      "description": "One of the twelve arms.",
+      "enum": ["baseline", "decay-60", "decay-100", "precision-probe", "muon", "cosine", "hot-noqk", "hot-qk", "baseline-seed-43", "baseline-seed-44", "muon-seed-43", "muon-seed-44"]
+    },
+    "plot": {
+      "description": "A figure written beside the record: its file name, relative to the record, and its digest.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["path", "sha256"],
+      "properties": {
+        "path": {"description": "The figure's file name, relative to the record's directory.", "type": "string"},
+        "sha256": {"description": "The SHA-256 digest of the figure's bytes.", "$ref": "#/$defs/sha256"}
+      }
+    },
+    "nullable_number": {"description": "A number, or null where none was finite or none was measured.", "type": ["number", "null"]},
+    "nullable_step": {"description": "An optimizer step, or null.", "type": ["integer", "null"], "minimum": 1},
+    "number_curve": {
+      "description": "One value per completed logged step. A value that was not finite is null.",
+      "type": "array",
+      "items": {"type": ["number", "null"]}
+    },
+    "environment": {
+      "description": "The software and the device a run trained on.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["python", "torch", "cuda", "device_name", "hostname"],
+      "properties": {
+        "python": {"description": "The Python version.", "type": "string"},
+        "torch": {"description": "The PyTorch version.", "type": "string"},
+        "cuda": {"description": "The CUDA version PyTorch was built against, or null on a CPU run.", "type": ["string", "null"]},
+        "device_name": {"description": "The GPU's name, or null on a CPU run.", "type": ["string", "null"]},
+        "hostname": {"description": "The machine the run trained on.", "type": "string"}
+      }
+    },
+    "arm": {
+      "description": "One arm: its config, where it resumed from, what it reached, what it cost, and its lead signals.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name", "trained_by", "config_fingerprint", "environment", "resume", "final_loss", "wall_clock_s",
+        "tokens_per_s", "steps", "tokens", "optimizer_state_bytes", "diagnostics",
+        "first_crossing", "curves"
+      ],
+      "properties": {
+        "name": {"description": "The arm's name.", "$ref": "#/$defs/arm_name"},
+        "trained_by": {
+          "description": "Who trained the arm: pair for the four short arms this pair trained, staff for the long arms provided as data.",
+          "enum": ["pair", "staff"]
+        },
+        "config_fingerprint": {
+          "description": "The SHA-256 fingerprint of the arm's resolved config, the one scripts/train.py prints. It identifies exactly what trained.",
+          "$ref": "#/$defs/sha256"
+        },
+        "environment": {
+          "description": "Where this arm trained. Arms can train in different jobs, so each carries its own.",
+          "$ref": "#/$defs/environment"
+        },
+        "resume": {
+          "description": "For a decay leg, the baseline checkpoint it branched from: the arm and the step. Null for an arm that trained from initialization.",
+          "oneOf": [
+            {"type": "null"},
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["arm", "step"],
+              "properties": {
+                "arm": {"description": "The arm whose checkpoint the leg resumed from.", "const": "baseline"},
+                "step": {"description": "The step at which that checkpoint was written.", "type": "integer", "minimum": 1}
+              }
+            }
+          ]
+        },
+        "final_loss": {
+          "description": "Training loss at the arm's last completed step. Null if it was not finite: the arm diverged.",
+          "$ref": "#/$defs/nullable_number"
+        },
+        "wall_clock_s": {
+          "description": "Seconds from the arm's first step to its last logged one, as its metrics recorded them.",
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "tokens_per_s": {
+          "description": "Training tokens per second over the second half of the arm's logged steps, which leaves out the first steps' allocation and compilation.",
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "steps": {
+          "description": "The arm's last completed optimizer step, counted from initialization, so a decay leg's count includes its parent's prefix.",
+          "type": "integer",
+          "minimum": 1
+        },
+        "tokens": {
+          "description": "Training tokens drawn by the arm's last completed step, counted from initialization, so a decay leg's count includes its parent's prefix.",
+          "type": "integer",
+          "minimum": 1
+        },
+        "optimizer_state_bytes": {
+          "description": "The bytes of optimizer state the arm keeps, counted two ways that must agree.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["analytic", "measured"],
+          "properties": {
+            "analytic": {
+              "description": "Counted from the optimizer's rule and the model's shapes: two fp32 moments per AdamW parameter, one fp32 momentum buffer per Muon parameter.",
+              "type": "integer",
+              "minimum": 1
+            },
+            "measured": {
+              "description": "Summed over every tensor in the optimizer state of the arm's final checkpoint.",
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        },
+        "diagnostics": {
+          "description": "The arm's lead signals summarised over every logged step.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["max_grad_norm", "max_attn_logit", "max_spike_score", "skipped_steps", "non_finite_loss_steps"],
+          "properties": {
+            "max_grad_norm": {
+              "description": "The largest finite gradient norm, measured before clipping. Null if none was finite.",
+              "$ref": "#/$defs/nullable_number"
+            },
+            "max_attn_logit": {
+              "description": "The largest finite attention logit, measured on one sequence of each logged step. Null if none was measured or none was finite.",
+              "$ref": "#/$defs/nullable_number"
+            },
+            "max_spike_score": {
+              "description": "The largest finite spike score: how many standard deviations a step's loss sat above the recent window's mean. Null if none was computed.",
+              "$ref": "#/$defs/nullable_number"
+            },
+            "skipped_steps": {
+              "description": "Steps the loss scaler skipped because their gradients overflowed. Always 0 when training.loss_scale is none.",
+              "type": "integer",
+              "minimum": 0
+            },
+            "non_finite_loss_steps": {
+              "description": "Logged steps whose loss was NaN or infinite.",
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        },
+        "first_crossing": {
+          "description": "For a hot arm, the first logged step at which each lead signal crossed its threshold, where a non-finite value counts as crossed. Null for every other arm. Steps are sampled at the log interval.",
+          "oneOf": [
+            {"type": "null"},
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["grad_norm", "max_attn_logit", "spike_score"],
+              "properties": {
+                "grad_norm": {
+                  "description": "The first step whose gradient norm reached thresholds.grad_norm, or null if none did.",
+                  "$ref": "#/$defs/nullable_step"
+                },
+                "max_attn_logit": {
+                  "description": "The first step whose largest attention logit reached thresholds.max_attn_logit, or null if none did.",
+                  "$ref": "#/$defs/nullable_step"
+                },
+                "spike_score": {
+                  "description": "The first step whose spike score reached thresholds.spike_sigma, or null if none did.",
+                  "$ref": "#/$defs/nullable_step"
+                }
+              }
+            }
+          ]
+        },
+        "curves": {
+          "description": "The arm's completed logged steps, one entry per step in every array. A value that was not finite is null.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["step", "tokens", "elapsed_s", "loss", "lr", "grad_norm", "spike_score", "max_attn_logit"],
+          "properties": {
+            "step": {"description": "The optimizer step, counted from initialization.", "type": "array", "items": {"type": "integer"}},
+            "tokens": {"description": "Training tokens drawn by that step, counted from initialization.", "$ref": "#/$defs/number_curve"},
+            "elapsed_s": {"description": "Seconds since the arm's first step.", "$ref": "#/$defs/number_curve"},
+            "loss": {"description": "Training loss.", "$ref": "#/$defs/number_curve"},
+            "lr": {"description": "The learning rate the step's update used.", "$ref": "#/$defs/number_curve"},
+            "grad_norm": {"description": "The gradient norm before clipping.", "$ref": "#/$defs/number_curve"},
+            "spike_score": {"description": "The loss spike score, or null before the window has filled.", "$ref": "#/$defs/number_curve"},
+            "max_attn_logit": {"description": "The largest attention logit on one sequence of the step.", "$ref": "#/$defs/number_curve"}
+          }
+        }
+      },
+      "allOf": [
+        {
+          "if": {"required": ["name"], "properties": {"name": {"enum": ["hot-noqk", "hot-qk"]}}},
+          "then": {"properties": {"first_crossing": {"type": "object"}}},
+          "else": {"properties": {"first_crossing": {"type": "null"}}}
+        },
+        {
+          "if": {"required": ["name"], "properties": {"name": {"enum": ["decay-60", "decay-100"]}}},
+          "then": {"properties": {"resume": {"type": "object"}}},
+          "else": {"properties": {"resume": {"type": "null"}}}
+        }
+      ]
+    }
+  },
+  "properties": {
+    "schema_version": {"description": "The version of this record's layout.", "const": 2},
+    "protocol": {
+      "description": "What every Week 5 record shares: the protocol's name and version, the tokens one optimizer step draws, and the arms in running order.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "version", "tokens_per_step", "arms"],
+      "properties": {
+        "id": {"description": "The protocol's name.", "const": "w05-train"},
+        "version": {"description": "The protocol's version.", "const": 2},
+        "tokens_per_step": {
+          "description": "Training tokens one optimizer step draws: the microbatch size times the sequence length.",
+          "type": "integer",
+          "minimum": 1
+        },
+        "arms": {
+          "description": "The twelve arms in running order. A decay leg follows the baseline it resumes from.",
+          "const": ["baseline", "decay-60", "decay-100", "precision-probe", "muon", "cosine", "hot-noqk", "hot-qk", "baseline-seed-43", "baseline-seed-44", "muon-seed-43", "muon-seed-44"]
+        }
+      }
+    },
+    "environment": {
+      "description": "Where the job that measured the optimizer step ran. Each arm also carries its own.",
+      "$ref": "#/$defs/environment"
+    },
+    "config_fingerprint": {
+      "description": "The fingerprint of the base config every arm but the hot pair is derived from.",
+      "$ref": "#/$defs/sha256"
+    },
+    "hot_config_fingerprint": {
+      "description": "The fingerprint of the hot config the two hot arms are derived from.",
+      "$ref": "#/$defs/sha256"
+    },
+    "thresholds": {
+      "description": "Where this pair reads each lead signal as having crossed. They are the pair's diagnosis, not a pass condition, so the record requires them present and pins no value.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["grad_norm", "max_attn_logit", "spike_sigma"],
+      "properties": {
+        "grad_norm": {"description": "The gradient norm, before clipping, that this pair reads as a crossing.", "type": "number", "exclusiveMinimum": 0},
+        "max_attn_logit": {"description": "The largest attention logit that this pair reads as a crossing.", "type": "number", "exclusiveMinimum": 0},
+        "spike_sigma": {"description": "The spike score that counts as a spike: the hot config's training.spike_sigma.", "type": "number", "exclusiveMinimum": 0}
+      }
+    },
+    "parameter_bytes": {
+      "description": "fp32 bytes of the model's parameters, the first row of the Week 2 memory table. Each arm's optimizer state is read against it.",
+      "type": "integer",
+      "minimum": 1
+    },
+    "optimizer_step": {
+      "description": "One optimizer step, measured on the model's real gradients in the job's own process: the median seconds of repeated, synchronized calls after an untimed warm-up.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["adamw_step_s", "muon_step_s", "newton_schulz_s", "newton_schulz_flops"],
+      "properties": {
+        "adamw_step_s": {"description": "Seconds of one AdamW step, under the baseline arm's optimizer config.", "type": "number", "exclusiveMinimum": 0},
+        "muon_step_s": {"description": "Seconds of one Muon step, under the muon arm's optimizer config.", "type": "number", "exclusiveMinimum": 0},
+        "newton_schulz_s": {"description": "Seconds of Newton-Schulz alone, over the gradients of Muon's hidden matrices.", "type": "number", "exclusiveMinimum": 0},
+        "newton_schulz_flops": {"description": "The matmul FLOPs of that Newton-Schulz call, counted from the matrices' shapes.", "type": "integer", "minimum": 1}
+      }
+    },
+    "arms": {
+      "description": "One entry per arm, in the protocol's running order.",
+      "type": "array",
+      "minItems": 12,
+      "maxItems": 12,
+      "items": {"$ref": "#/$defs/arm"}
+    },
+    "write_up": {
+      "description": "The pair's four written conclusions, each drawn from the numbers in this record.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["optimizer_comparison", "schedule_comparison", "precision_comparison", "stability_diagnosis"],
+      "properties": {
+        "optimizer_comparison": {"description": "AdamW against Muon: loss reached and optimizer state kept.", "type": "string", "minLength": 1},
+        "schedule_comparison": {"description": "WSD's decay legs against the matched cosine run, and what one extra horizon costs each.", "type": "string", "minLength": 1},
+        "precision_comparison": {"description": "bf16 against fp32 throughput, read from the pair's own two arms.", "type": "string", "minLength": 1},
+        "stability_diagnosis": {"description": "How the hot pair behaved, which lead signals crossed and in what order, and what qk-norm changed.", "type": "string", "minLength": 1}
+      }
+    },
+    "plots": {
+      "description": "The three figures written beside this record, each pinned by its digest.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["dashboard", "comparison", "stability"],
+      "properties": {
+        "dashboard": {"description": "The baseline's dashboard: loss, gradient norm, learning rate, throughput and largest attention logit.", "$ref": "#/$defs/plot"},
+        "comparison": {"description": "The compared arms' losses overlaid, with their learning-rate schedules.", "$ref": "#/$defs/plot"},
+        "stability": {"description": "The hot pair's lead signals, with each first crossing marked.", "$ref": "#/$defs/plot"}
+      }
+    }
+  }
+}
